@@ -1,0 +1,38 @@
+name: GoDSpeeD Android APK
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+      - name: Install Android SDK packages
+        run: sdkmanager "platforms;android-35" "build-tools;35.0.0"
+      - name: Compile debug APK
+        run: gradle --no-daemon :app:assembleDebug
+      - name: Verify signed APK
+        run: |
+          set -euo pipefail
+          apk=app/build/outputs/apk/debug/app-debug.apk
+          test -s "$apk"
+          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose "$apk"
+          "$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging "$apk" | grep -F "com.godspeed.dashboard"
+          mkdir -p dist
+          cp "$apk" dist/GoDSpeeD.apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: GoDSpeeD-APK
+          path: dist/GoDSpeeD.apk
+          if-no-files-found: error
