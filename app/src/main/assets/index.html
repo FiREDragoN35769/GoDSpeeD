@@ -36,7 +36,8 @@
     }
 
     body.hud-mirror #cluster {
-      transform: scaleY(-1);
+      -webkit-transform: scaleX(-1);
+      transform: scaleX(-1);
     }
 
     /* Top Bar */
@@ -315,6 +316,21 @@
     .topbar::after, .stat-card::after { bottom: 2px; right: 2px; transform: rotate(180deg); }
     @media (orientation: landscape) and (max-height: 540px) { #cluster { flex-direction: row; } .gauge-wrap { flex: none; width: min(44vw,70dvh); height: min(44vw,70dvh); } .speed-val { font-size: clamp(3rem, 15dvh, 5rem); } .gauge-label { margin-bottom: 4px; } .rpm-readout { margin-top: 4px; } .stats-grid { grid-template-columns: repeat(2,1fr); } }
 
+    /* Keep the menu above the gauge SVG and all transformed HUD content. */
+    .topbar { z-index: 1000; isolation: isolate; flex: none; backdrop-filter: none; -webkit-backdrop-filter: none; }
+    .brand-row { display: block; }
+    .title-art { width: 100%; padding: 0; overflow: hidden; border-radius: 12px; background: #080808; }
+    .title-art img { display: block; width: 100%; height: clamp(76px, 34vw, 136px); max-height: 22dvh; object-fit: contain; }
+    .title-art .chevron { bottom: 4px; right: 6px; padding: 2px 8px; border: 1px solid #b59b55; border-radius: 8px; background: #080808; line-height: 1; }
+    .controls { z-index: 1100; background: #080808; opacity: 1; max-height: min(55dvh, 480px); }
+    .controls[hidden], .controls [hidden] { display: none !important; }
+    #cluster { position: relative; z-index: 0; transition: none; }
+    .bottom-dock { position: relative; z-index: 0; }
+    body.hud-mirror #cluster, body.hud-mirror .log-box { -webkit-transform: scaleX(-1) !important; transform: scaleX(-1) !important; }
+    @media (orientation: landscape) and (max-height: 540px) {
+      .title-art img { height: 60px; max-height: 16dvh; }
+      .controls { max-height: 62dvh; }
+    }
   </style>
 </head>
 <body>
@@ -322,8 +338,10 @@
   <!-- Top Controls -->
   <header class="topbar">
     <div class="brand-row">
-      <button id="menuToggle" type="button" class="app-icon" aria-label="Open GoDSpeeD menu" aria-expanded="false" aria-controls="appMenu"><svg viewBox="0 0 64 64" width="44" height="44" aria-hidden="true"><circle cx="32" cy="32" r="28" fill="#080808" stroke="#e6ca75" stroke-width="2"/><path d="M14 44 A22 22 0 1 1 50 44 M18 35l4 -1 M24 20l3 5 M39 20l-3 5 M46 35l-4 -1 M32 35l11 -13" fill="none" stroke="#e6ca75" stroke-width="2.5" stroke-linecap="round"/><circle cx="32" cy="35" r="3" fill="#f4e4ac"/><path d="M22 48h20" stroke="#e6ca75" stroke-width="2"/></svg><span class="chevron">⌄</span></button>
-      <h1>GoDSpeeD</h1>
+      <button id="menuToggle" type="button" class="app-icon title-art" aria-label="Open GoDSpeeD menu" aria-expanded="false" aria-controls="appMenu">
+        <img src="title-art.webp" alt="GoDSpeeD HD" width="260" height="100" draggable="false">
+        <span class="chevron" aria-hidden="true">⌄</span>
+      </button>
     </div>
     <div class="status-pill">
       <div id="statusDot" class="dot"></div>
@@ -340,7 +358,7 @@
       <button id="btnGps">GPS Speed</button>
       <button id="btnDemo">Demo</button>
       <button id="btnUnit">MPH</button>
-      <button id="btnHud">HUD Mirror</button>
+      <button id="btnHud" aria-pressed="false">HUD Mirror: Off</button>
       <button id="btnLog">Log</button>
       <div id="simBar" class="sim-bar">
         <label for="simSlider">Demo Throttle</label>
@@ -943,6 +961,9 @@
     el.btnHud.onclick = () => {
       const active = document.body.classList.toggle('hud-mirror');
       el.btnHud.classList.toggle('active', active);
+      el.btnHud.setAttribute('aria-pressed', String(active));
+      el.btnHud.textContent = 'HUD Mirror: ' + (active ? 'On' : 'Off');
+      setMenu(false);
     };
 
     el.btnLog.onclick = () => {
