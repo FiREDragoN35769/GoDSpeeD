@@ -1,0 +1,968 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>GoDSpeeD</title>
+  <meta name="theme-color" content="#080808">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2064%2064%22%20width%3D%2244%22%20height%3D%2244%22%20aria-hidden%3D%22true%22%3E%3Ccircle%20cx%3D%2232%22%20cy%3D%2232%22%20r%3D%2228%22%20fill%3D%22%23080808%22%20stroke%3D%22%23e6ca75%22%20stroke-width%3D%222%22%2F%3E%3Cpath%20d%3D%22M14%2044%20A22%2022%200%201%201%2050%2044%20M18%2035l4%20-1%20M24%2020l3%205%20M39%2020l-3%205%20M46%2035l-4%20-1%20M32%2035l11%20-13%22%20fill%3D%22none%22%20stroke%3D%22%23e6ca75%22%20stroke-width%3D%222.5%22%20stroke-linecap%3D%22round%22%2F%3E%3Ccircle%20cx%3D%2232%22%20cy%3D%2235%22%20r%3D%223%22%20fill%3D%22%23f4e4ac%22%2F%3E%3Cpath%20d%3D%22M22%2048h20%22%20stroke%3D%22%23e6ca75%22%20stroke-width%3D%222%22%2F%3E%3C%2Fsvg%3E">
+  <style>
+    :root {
+      --bg: #080808;
+      --panel: #10100e;
+      --border: #88743f;
+      --text: #f4e4ac;
+      --muted: #c3ad72;
+      --accent: #e6ca75;
+      --accent-glow: rgba(230, 202, 117, 0.25);
+      --warn: #cdb46b;
+      --danger: #f6e6ad;
+      --ok: #e8cf85;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: Georgia, "Noto Serif", "Times New Roman", serif;
+      background: radial-gradient(circle at 50% 20%, #15130c 0%, var(--bg) 70%);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-between;
+      padding: 16px;
+      overflow-x: hidden;
+    }
+
+    body.hud-mirror #cluster {
+      transform: scaleY(-1);
+    }
+
+    /* Top Bar */
+    .topbar {
+      width: 100%;
+      max-width: 900px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+      justify-content: space-between;
+      background: rgba(12, 12, 10, 0.98);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 10px 14px;
+      backdrop-filter: blur(8px);
+    }
+
+    .status-pill {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.85rem;
+      font-weight: 600;
+      color: var(--muted);
+    }
+
+    .dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: var(--muted);
+      box-shadow: 0 0 8px transparent;
+      transition: 0.25s;
+    }
+
+    .dot.connected { background: var(--ok); box-shadow: 0 0 10px var(--ok); }
+    .dot.connecting { background: var(--warn); box-shadow: 0 0 10px var(--warn); }
+    .dot.error { background: var(--danger); box-shadow: 0 0 10px var(--danger); }
+
+    .controls {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    button, select {
+      background: #141310;
+      color: var(--text);
+      border: 1px solid #9c8545;
+      border-radius: 8px;
+      padding: 8px 12px;
+      font-size: 0.82rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    button:hover:not(:disabled) {
+      border-color: var(--accent);
+      background: #252015;
+    }
+
+    button.primary {
+      background: linear-gradient(135deg, #9c8545, #d9bd6c);
+      border-color: #e8cf85;
+      color: #080808;
+    }
+
+    button.active {
+      background: rgba(230, 202, 117, 0.12);
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+
+    button:disabled { opacity: 0.45; cursor: not-allowed; }
+
+    /* Main Instrument Cluster */
+    #cluster {
+      flex: 1;
+      width: 100%;
+      max-width: 900px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 18px 0;
+      transition: transform 0.25s ease;
+    }
+
+    .gauge-wrap {
+      position: relative;
+      width: min(360px, 84vw);
+      height: min(360px, 84vw);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    svg.speed-svg {
+      width: 100%;
+      height: 100%;
+      overflow: visible;
+    }
+
+    .track-bg {
+      fill: none;
+      stroke: #39301d;
+      stroke-width: 18;
+      stroke-linecap: round;
+    }
+
+    .rpm-track-bg {
+      fill: none;
+      stroke: #292416;
+      stroke-width: 7;
+      stroke-linecap: round;
+    }
+
+    .track-fill {
+      fill: none;
+      stroke: url(#speedGrad);
+      stroke-width: 18;
+      stroke-linecap: round;
+      filter: drop-shadow(0 0 10px var(--accent-glow));
+      transition: stroke-dashoffset 0.12s linear;
+    }
+
+    .rpm-fill {
+      fill: none;
+      stroke: #cdb46b;
+      stroke-width: 7;
+      stroke-linecap: round;
+      transition: stroke-dashoffset 0.12s linear, stroke 0.2s;
+    }
+
+    .speed-readout {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      pointer-events: none;
+    }
+
+    .speed-val {
+      font-size: clamp(4.2rem, 16vw, 5.8rem);
+      font-weight: 800;
+      line-height: 0.95;
+      letter-spacing: -2px;
+      font-variant-numeric: tabular-nums;
+      text-shadow: 0 0 28px var(--accent-glow);
+    }
+
+    .speed-unit {
+      margin-top: 6px;
+      font-size: 1rem;
+      font-weight: 700;
+      letter-spacing: 3px;
+      color: var(--accent);
+    }
+
+    .rpm-readout {
+      margin-top: 14px;
+      font-size: 0.95rem;
+      font-weight: 600;
+      color: var(--muted);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .rpm-readout span { color: var(--text); }
+
+    /* Telemetry Cards */
+    .stats-grid {
+      width: 100%;
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 10px;
+      margin-top: 12px;
+    }
+
+    @media (max-width: 640px) {
+      .stats-grid { grid-template-columns: repeat(2, 1fr); }
+    }
+
+    .stat-card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px;
+      text-align: center;
+    }
+
+    .stat-label {
+      font-size: 0.72rem;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      color: var(--muted);
+      margin-bottom: 4px;
+    }
+
+    .stat-value {
+      font-size: 1.25rem;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Demo Panel & Logs */
+    .bottom-dock {
+      width: 100%;
+      max-width: 900px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .sim-bar {
+      display: none;
+      align-items: center;
+      gap: 14px;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px 16px;
+    }
+
+    .sim-bar.visible { display: flex; flex-wrap: wrap; }
+    .sim-bar input[type="range"] { flex: 1; min-width: 160px; accent-color: var(--accent); }
+
+    .log-box {
+      display: none;
+      background: #080808;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px;
+      height: 135px;
+      overflow-y: auto;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 0.75rem;
+      color: #c3ad72;
+      line-height: 1.45;
+    }
+
+    .log-box.visible { display: block; }
+  
+    html { color-scheme: dark; background: #080808; }
+    body { padding: 12px; min-height: 100dvh; background: #080808; }
+    button, select { font-family: inherit; font-size: 1rem; min-height: 44px; }
+    .topbar { position: relative; flex-direction: column; align-items: stretch; gap: 5px; border: 3px double #b59b55; border-radius: 18px; background: #0b0b0a; padding: 8px 12px; }
+    .brand-row { display: grid; grid-template-columns: 54px 1fr 54px; align-items: center; gap: 3px; }
+    h1 { font-size: clamp(1.7rem, 8vw, 3rem); text-align: center; color: #e6ca75; letter-spacing: -0.03em; text-shadow: 0 1px #5f5028; }
+    .app-icon { position: relative; background: transparent; border: 0; padding: 0; display: grid; place-items: center; }
+    .app-icon:hover:not(:disabled) { background: #15130c; }
+    .chevron { position: absolute; bottom: -7px; right: 0; font-size: 1.1rem; color: #e6ca75; }
+    .status-pill { justify-content: center; font-size: .85rem; }
+    .controls { position: absolute; top: calc(100% + 5px); left: 0; right: 0; z-index: 10; display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 8px; padding: 12px; background: #080808; border: 3px double #b59b55; border-radius: 15px; box-shadow: 0 12px 25px #000; max-height: min(70dvh, 480px); overflow-y: auto; }
+    .controls[hidden] { display: none; }
+    .controls button, .controls select { min-width: 0; white-space: normal; }
+    button.primary { background: #141310; color: var(--text); border-color: #9c8545; }
+    button.active { background: #292416; color: #f4e4ac; border-color: #e6ca75; box-shadow: inset 0 0 0 1px #b59b55; }
+    .sim-bar { grid-column: 1 / -1; }
+    .sim-bar input[type=range] { min-width: 70px; }
+    #cluster { padding: 8px 0 0; gap: 12px; }
+    .gauge-wrap { width: min(420px, 86vw, 53dvh); height: min(420px, 86vw, 53dvh); }
+    .gauge-label { font-size: clamp(.75rem,3vw,1.1rem); letter-spacing: 2px; color: #c3ad72; margin-bottom: 12px; font-weight: 700; }
+    .speed-val { font-size: clamp(3.8rem, 19vw, 8rem); color: #f4e4ac; }
+    .rpm-readout { color: #c3ad72; }
+    .stats-grid { margin-top: 0; gap: 10px; }
+    .stat-card { border: 3px double #88743f; border-radius: 13px; background: #0c0c0b; position: relative; padding: 15px 6px; }
+    .stat-label { font-size: clamp(.72rem,3.1vw,.95rem); letter-spacing: .8px; }
+    .stat-value { font-size: clamp(1.2rem,5vw,1.8rem); }
+    .topbar::before, .topbar::after, .stat-card::before, .stat-card::after { content: ''; position: absolute; width: 25px; height: 20px; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 26'%3E%3Cpath d='M1 25C1 7 6 1 30 1M4 19C17 17 6 5 23 5C32 5 28 13 22 10M4 10Q12 9 12 2' fill='none' stroke='%23d9bd6c' stroke-width='1.1'/%3E%3Cpath d='M6 9Q0 5 5 2Q10 4 6 9M10 5Q13 0 18 3Q15 8 10 5' fill='%23b59b55'/%3E%3C/svg%3E") center / contain no-repeat; pointer-events: none; }
+    .topbar::before, .stat-card::before { top: 2px; left: 2px; }
+    .topbar::after, .stat-card::after { bottom: 2px; right: 2px; transform: rotate(180deg); }
+    @media (orientation: landscape) and (max-height: 540px) { #cluster { flex-direction: row; } .gauge-wrap { flex: none; width: min(44vw,70dvh); height: min(44vw,70dvh); } .speed-val { font-size: clamp(3rem, 15dvh, 5rem); } .gauge-label { margin-bottom: 4px; } .rpm-readout { margin-top: 4px; } .stats-grid { grid-template-columns: repeat(2,1fr); } }
+
+  </style>
+</head>
+<body>
+
+  <!-- Top Controls -->
+  <header class="topbar">
+    <div class="brand-row">
+      <button id="menuToggle" type="button" class="app-icon" aria-label="Open GoDSpeeD menu" aria-expanded="false" aria-controls="appMenu"><svg viewBox="0 0 64 64" width="44" height="44" aria-hidden="true"><circle cx="32" cy="32" r="28" fill="#080808" stroke="#e6ca75" stroke-width="2"/><path d="M14 44 A22 22 0 1 1 50 44 M18 35l4 -1 M24 20l3 5 M39 20l-3 5 M46 35l-4 -1 M32 35l11 -13" fill="none" stroke="#e6ca75" stroke-width="2.5" stroke-linecap="round"/><circle cx="32" cy="35" r="3" fill="#f4e4ac"/><path d="M22 48h20" stroke="#e6ca75" stroke-width="2"/></svg><span class="chevron">⌄</span></button>
+      <h1>GoDSpeeD</h1>
+    </div>
+    <div class="status-pill">
+      <div id="statusDot" class="dot"></div>
+      <span id="statusText">Disconnected</span>
+    </div>
+
+    <div class="controls" id="appMenu" hidden>
+      <button id="btnBle" class="primary">Bluetooth LE</button>
+      <button id="btnUsb">Paired Bluetooth</button>
+      <select hidden id="baudSelect" title="USB Serial Baud Rate">
+        <option value="38400" selected>38400 baud</option>
+        <option value="115200">115200 baud</option>
+      </select>
+      <button id="btnGps">GPS Speed</button>
+      <button id="btnDemo">Demo</button>
+      <button id="btnUnit">MPH</button>
+      <button id="btnHud">HUD Mirror</button>
+      <button id="btnLog">Log</button>
+      <div id="simBar" class="sim-bar">
+        <label for="simSlider">Demo Throttle</label>
+        <input id="simSlider" type="range" min="0" max="220" value="0" />
+        <button id="btnSimAuto">Auto Drive</button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Cluster -->
+  <main id="cluster">
+    <div class="gauge-wrap">
+      <svg class="speed-svg" viewBox="0 0 300 300">
+        <defs>
+          <linearGradient id="speedGrad" x1="0%" y1="100%" x2="100%" y2="0%">
+            <stop offset="0%" stop-color="#9c8545" />
+            <stop offset="55%" stop-color="#e6ca75" />
+            <stop offset="100%" stop-color="#f6e6ad" />
+          </linearGradient>
+        </defs>
+
+        <!-- Outer Speed Arc (240 deg sweep: r=124, circ=779.11, arc=519.41) -->
+        <circle class="track-bg" cx="150" cy="150" r="124"
+          stroke-dasharray="519.41 779.11"
+          transform="rotate(150 150 150)" />
+        <circle id="speedArc" class="track-fill" cx="150" cy="150" r="124"
+          stroke-dasharray="519.41 779.11"
+          stroke-dashoffset="519.41"
+          transform="rotate(150 150 150)" />
+
+        <!-- Inner RPM Arc (240 deg sweep: r=102, circ=640.88, arc=427.25) -->
+        <circle class="rpm-track-bg" cx="150" cy="150" r="102"
+          stroke-dasharray="427.25 640.88"
+          transform="rotate(150 150 150)" />
+        <circle id="rpmArc" class="rpm-fill" cx="150" cy="150" r="102"
+          stroke-dasharray="427.25 640.88"
+          stroke-dashoffset="427.25"
+          transform="rotate(150 150 150)" />
+      </svg>
+
+      <div class="speed-readout">
+        <div class="gauge-label">GROUND SPEED</div>
+        <div id="speedVal" class="speed-val">0</div>
+        <div id="speedUnit" class="speed-unit">MPH</div>
+        <div class="rpm-readout"><span id="rpmVal">0</span> RPM</div>
+      </div>
+    </div>
+
+    <section class="stats-grid">
+      <div class="stat-card">
+        <div class="stat-label">Max Speed</div>
+        <div id="statMax" class="stat-value">0 mph</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Trip Distance</div>
+        <div id="statTrip" class="stat-value">0.00 mi</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Coolant Temp</div>
+        <div id="statCoolant" class="stat-value">-- °F</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Poll Rate</div>
+        <div id="statHz" class="stat-value">0 Hz</div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Bottom Dock: Demo Slider & OBD Terminal -->
+  <footer class="bottom-dock">
+    <div id="logBox" class="log-box"></div>
+  </footer>
+
+  <script>
+    // ==========================================
+    // App State & Constants
+    // ==========================================
+    const SPEED_ARC_LEN = 519.41;
+    const RPM_ARC_LEN = 427.25;
+    const MAX_RPM = 8000;
+
+    const state = {
+      mode: null, // 'ble' | 'usb' | 'gps' | 'demo'
+      unit: 'mph', // 'mph' | 'kmh'
+      speedKmh: 0,
+      rpm: 0,
+      coolantC: null,
+      maxSpeedKmh: 0,
+      tripKm: 0,
+      lastTickMs: performance.now(),
+      pollCount: 0,
+      lastHzCheck: performance.now(),
+      running: false,
+      simAuto: false,
+      wakeLock: null
+    };
+
+    // Common BLE GATT Service UUIDs used by ELM327 adapters (Veepeak, Vgate, OBDLink, generic)
+    const OBD_BLE_SERVICES = [
+      '0000fff0-0000-1000-8000-00805f9b34fb',
+      '0000ffe0-0000-1000-8000-00805f9b34fb',
+      'e7810a71-73ae-499d-8c15-faa9aef0c3f2',
+      '49535343-fe7d-4ae5-8fa9-9fafd205e455',
+      '000018f0-0000-1000-8000-00805f9b34fb'
+    ];
+
+    // DOM Elements
+    const el = {
+      dot: document.getElementById('statusDot'),
+      status: document.getElementById('statusText'),
+      speedVal: document.getElementById('speedVal'),
+      speedUnit: document.getElementById('speedUnit'),
+      speedArc: document.getElementById('speedArc'),
+      rpmVal: document.getElementById('rpmVal'),
+      rpmArc: document.getElementById('rpmArc'),
+      statMax: document.getElementById('statMax'),
+      statTrip: document.getElementById('statTrip'),
+      statCoolant: document.getElementById('statCoolant'),
+      statHz: document.getElementById('statHz'),
+      simBar: document.getElementById('simBar'),
+      simSlider: document.getElementById('simSlider'),
+      logBox: document.getElementById('logBox'),
+      btnBle: document.getElementById('btnBle'),
+      btnUsb: document.getElementById('btnUsb'),
+      btnGps: document.getElementById('btnGps'),
+      btnDemo: document.getElementById('btnDemo'),
+      btnUnit: document.getElementById('btnUnit'),
+      btnHud: document.getElementById('btnHud'),
+      btnLog: document.getElementById('btnLog'),
+      btnSimAuto: document.getElementById('btnSimAuto'),
+      baudSelect: document.getElementById('baudSelect')
+    };
+
+    // ==========================================
+    // Logging & UI Helpers
+    // ==========================================
+    function log(msg) {
+      const time = new Date().toLocaleTimeString([], { hour12: false });
+      const line = document.createElement('div');
+      line.textContent = `[${time}] ${msg}`;
+      el.logBox.appendChild(line);
+      el.logBox.scrollTop = el.logBox.scrollHeight;
+      if (el.logBox.children.length > 120) el.logBox.firstChild.remove();
+    }
+
+    function setStatus(text, type = '') {
+      el.status.textContent = text;
+      el.dot.className = 'dot ' + type;
+    }
+
+    async function requestWakeLock() {
+      try {
+        if ('wakeLock' in navigator && !state.wakeLock) {
+          state.wakeLock = await navigator.wakeLock.request('screen');
+          state.wakeLock.addEventListener('release', () => { state.wakeLock = null; });
+        }
+      } catch (_) {}
+    }
+
+    function render() {
+      const now = performance.now();
+      const dtHours = Math.max(0, (now - state.lastTickMs) / 3600000);
+      state.lastTickMs = now;
+
+      if (state.speedKmh > 0.5) {
+        state.tripKm += state.speedKmh * dtHours;
+      }
+      if (state.speedKmh > state.maxSpeedKmh) {
+        state.maxSpeedKmh = state.speedKmh;
+      }
+
+      const isMph = state.unit === 'mph';
+      const displaySpeed = isMph ? state.speedKmh * 0.621371 : state.speedKmh;
+      const maxScale = isMph ? 160 : 260;
+
+      el.speedVal.textContent = Math.round(displaySpeed);
+      el.speedUnit.textContent = isMph ? 'MPH' : 'KM/H';
+
+      const speedPct = Math.min(1, Math.max(0, displaySpeed / maxScale));
+      el.speedArc.style.strokeDashoffset = SPEED_ARC_LEN * (1 - speedPct);
+
+      el.rpmVal.textContent = Math.round(state.rpm).toLocaleString();
+      const rpmPct = Math.min(1, Math.max(0, state.rpm / MAX_RPM));
+      el.rpmArc.style.strokeDashoffset = RPM_ARC_LEN * (1 - rpmPct);
+      el.rpmArc.style.stroke = state.rpm > 6200 ? '#f6e6ad' : '#cdb46b';
+
+      const dispMax = isMph ? state.maxSpeedKmh * 0.621371 : state.maxSpeedKmh;
+      const dispTrip = isMph ? state.tripKm * 0.621371 : state.tripKm;
+      el.statMax.textContent = `${Math.round(dispMax)} ${isMph ? 'mph' : 'km/h'}`;
+      el.statTrip.textContent = `${dispTrip.toFixed(2)} ${isMph ? 'mi' : 'km'}`;
+
+      if (state.coolantC !== null) {
+        const temp = isMph ? Math.round(state.coolantC * 9 / 5 + 32) : state.coolantC;
+        el.statCoolant.textContent = `${temp} °${isMph ? 'F' : 'C'}`;
+      }
+
+      if (now - state.lastHzCheck >= 1000) {
+        const hz = (state.pollCount * 1000) / (now - state.lastHzCheck);
+        el.statHz.textContent = `${hz.toFixed(1)} Hz`;
+        state.pollCount = 0;
+        state.lastHzCheck = now;
+      }
+    }
+
+    // ==========================================
+    // ELM327 Protocol Driver (BLE + USB Serial)
+    // ==========================================
+    class Elm327Driver {
+      constructor() {
+        this.rxBuffer = '';
+        this.pending = null;
+        this.writeFn = null;
+        this.closeFn = null;
+      }
+
+      onReceiveChunk(text) {
+        this.rxBuffer += text.replace(/\r/g, '\n');
+        const promptIdx = this.rxBuffer.indexOf('>');
+        if (promptIdx !== -1) {
+          const response = this.rxBuffer.slice(0, promptIdx).trim();
+          this.rxBuffer = this.rxBuffer.slice(promptIdx + 1);
+          if (this.pending) {
+            const { resolve, timer } = this.pending;
+            clearTimeout(timer);
+            this.pending = null;
+            resolve(response);
+          }
+        }
+      }
+
+      sendCommand(cmd, timeoutMs = 2500) {
+        return new Promise(async (resolve, reject) => {
+          if (!this.writeFn) return reject(new Error('Not connected'));
+          if (this.pending) return reject(new Error('Command busy'));
+
+          const timer = setTimeout(() => {
+            if (this.pending) {
+              this.pending = null;
+              reject(new Error(`Timeout waiting for ${cmd}`));
+            }
+          }, timeoutMs);
+
+          this.pending = { resolve, reject, timer };
+          try {
+            await this.writeFn(cmd + '\r');
+          } catch (err) {
+            clearTimeout(timer);
+            this.pending = null;
+            reject(err);
+          }
+        });
+      }
+
+      async initialize() {
+        log('Initializing ELM327...');
+        // Reset & configure for fast polling
+        const initSeq = [
+          ['ATZ', 4000],   // Reset adapter
+          ['ATE0', 1500],  // Echo off
+          ['ATL0', 1500],  // Linefeeds off
+          ['ATS0', 1500],  // Spaces off for compact parsing
+          ['ATH0', 1500],  // Headers off
+          ['ATSP0', 3000], // Auto-detect vehicle protocol
+          ['0100', 8000]   // Trigger bus handshake
+        ];
+
+        for (const [cmd, timeout] of initSeq) {
+          try {
+            const res = await this.sendCommand(cmd, timeout);
+            log(`> ${cmd} -> ${res.replace(/\n+/g, ' | ')}`);
+          } catch (e) {
+            log(`! ${cmd}: ${e.message}`);
+            if (cmd === 'ATZ') throw e;
+          }
+        }
+      }
+
+      async disconnect() {
+        if (this.pending) {
+          const p=this.pending; this.pending=null; clearTimeout(p.timer); p.reject(new Error('Disconnected'));
+        }
+        if (this.closeFn) {
+          await this.closeFn().catch(() => {});
+        }
+        this.writeFn = null;
+        this.closeFn = null;
+      }
+    }
+
+    const elm = new Elm327Driver();
+
+    // Parse ELM327 Hex Responses (supports both spaced & spaceless formats)
+    function parseSpeed(resp) {
+      const m = resp.match(/41\s*0D\s*([0-9A-F]{2})/i);
+      return m ? parseInt(m[1], 16) : null;
+    }
+
+    function parseRpm(resp) {
+      const m = resp.match(/41\s*0C\s*([0-9A-F]{2})\s*([0-9A-F]{2})/i);
+      return m ? ((parseInt(m[1], 16) * 256) + parseInt(m[2], 16)) / 4 : null;
+    }
+
+    function parseCoolant(resp) {
+      const m = resp.match(/41\s*05\s*([0-9A-F]{2})/i);
+      return m ? parseInt(m[1], 16) - 40 : null;
+    }
+
+    async function obdPollLoop() {
+      let cycle = 0;
+      while (state.running && (state.mode === 'ble' || state.mode === 'paired' || state.mode === 'usb')) {
+        try {
+          // Append '1' (e.g. 010D1) tells ELM327 to expect 1 response frame -> faster polling!
+          const spdRes = await elm.sendCommand('010D1', 1500);
+          const spd = parseSpeed(spdRes);
+          if (spd !== null) state.speedKmh = spd;
+
+          const rpmRes = await elm.sendCommand('010C1', 1500);
+          const rpm = parseRpm(rpmRes);
+          if (rpm !== null) state.rpm = rpm;
+
+          if (cycle % 15 === 0) {
+            const tmpRes = await elm.sendCommand('01051', 1500);
+            const tmp = parseCoolant(tmpRes);
+            if (tmp !== null) state.coolantC = tmp;
+          }
+
+          state.pollCount++;
+          cycle++;
+          render();
+        } catch (err) {
+          log(`Poll error: ${err.message}`);
+          await new Promise(r => setTimeout(r, 250));
+          if (!elm.writeFn) break;
+        }
+      }
+    }
+
+    // ==========================================
+    // Connection Modes
+    // ==========================================
+    async function stopAll() {
+      state.running = false;
+      if(window.GoDSpeeDNative) GoDSpeeDNative.disconnect();
+      state.speedKmh=0; state.rpm=0; state.coolantC=null; el.statCoolant.textContent='-- °F';
+      state.simAuto = false;
+      el.btnSimAuto.classList.remove('active');
+      el.simBar.classList.remove('visible');
+      [el.btnBle, el.btnUsb, el.btnGps, el.btnDemo].forEach(b => b.classList.remove('active'));
+
+      if (gpsWatchId !== null) {
+        navigator.geolocation.clearWatch(gpsWatchId);
+        gpsWatchId = null;
+      }
+
+      await elm.disconnect();
+      state.mode = null;
+      setStatus('Disconnected', '');
+    }
+
+    // 1. Bluetooth LE OBD-II
+    async function startBle() {
+      if (!navigator.bluetooth) {
+        alert('Web Bluetooth is not supported in this browser. Use Chrome or Edge on Desktop/Android over HTTPS or localhost.');
+        return;
+      }
+      await stopAll();
+      setStatus('Scanning BLE...', 'connecting');
+
+      try {
+        const device = await navigator.bluetooth.requestDevice({
+          acceptAllDevices: true,
+          optionalServices: OBD_BLE_SERVICES
+        });
+
+        log(`Selected BLE device: ${device.name || 'Unnamed'}`);
+        device.addEventListener('gattserverdisconnected', () => {
+          if (state.mode === 'ble') {
+            log('BLE disconnected');
+            stopAll();
+            setStatus('BLE Disconnected', 'error');
+          }
+        });
+
+        const server = await device.gatt.connect();
+        const services = await server.getPrimaryServices();
+
+        let writeChar = null;
+        let notifyChar = null;
+
+        for (const svc of services) {
+          const chars = await svc.getCharacteristics();
+          for (const ch of chars) {
+            if (!notifyChar && (ch.properties.notify || ch.properties.indicate)) {
+              notifyChar = ch;
+            }
+            if (!writeChar && (ch.properties.write || ch.properties.writeWithoutResponse)) {
+              writeChar = ch;
+            }
+          }
+        }
+
+        if (!writeChar || !notifyChar) {
+          throw new Error('Could not find UART-style BLE characteristics on this adapter.');
+        }
+
+        const decoder = new TextDecoder();
+        const encoder = new TextEncoder();
+
+        await notifyChar.startNotifications();
+        notifyChar.addEventListener('characteristicvaluechanged', (e) => {
+          elm.onReceiveChunk(decoder.decode(e.target.value));
+        });
+
+        elm.writeFn = async (str) => {
+          const bytes = encoder.encode(str);
+          if (writeChar.properties.writeWithoutResponse) {
+            await writeChar.writeValueWithoutResponse(bytes);
+          } else {
+            await writeChar.writeValue(bytes);
+          }
+        };
+
+        elm.closeFn = async () => {
+          if (device.gatt.connected) device.gatt.disconnect();
+        };
+
+        state.mode = 'ble';
+        el.btnBle.classList.add('active');
+        setStatus(`Initializing ${device.name || 'OBD-II'}...`, 'connecting');
+
+        await elm.initialize();
+        await requestWakeLock();
+        state.running = true;
+        setStatus(`OBD-II BLE (${device.name || 'Connected'})`, 'connected');
+        obdPollLoop();
+      } catch (err) {
+        log(`BLE Error: ${err.message}`);
+        await stopAll();
+        setStatus('BLE Failed', 'error');
+      }
+    }
+
+    // 2. USB Serial OBD-II
+    async function startUsb() {
+      if (!navigator.serial) {
+        alert('Web Serial is not supported in this browser. Use Chrome or Edge on Desktop.');
+        return;
+      }
+      await stopAll();
+      setStatus('Connecting USB...', 'connecting');
+
+      try {
+        const port = await navigator.serial.requestPort();
+        const baudRate = parseInt(el.baudSelect.value, 10);
+        await port.open({ baudRate });
+
+        const encoder = new TextEncoderStream();
+        const writableClosed = encoder.readable.pipeTo(port.writable);
+        const writer = encoder.writable.getWriter();
+
+        const decoder = new TextDecoderStream();
+        const readableClosed = port.readable.pipeTo(decoder.writable);
+        const reader = decoder.readable.getReader();
+
+        let reading = true;
+        (async () => {
+          try {
+            while (reading) {
+              const { value, done } = await reader.read();
+              if (done) break;
+              if (value) elm.onReceiveChunk(value);
+            }
+          } catch (_) {}
+        })();
+
+        elm.writeFn = async (str) => writer.write(str);
+        elm.closeFn = async () => {
+          reading = false;
+          await reader.cancel().catch(() => {});
+          await writer.close().catch(() => {});
+          await readableClosed.catch(() => {});
+          await writableClosed.catch(() => {});
+          await port.close().catch(() => {});
+        };
+
+        state.mode = 'usb';
+        el.btnUsb.classList.add('active');
+        setStatus('Initializing USB OBD-II...', 'connecting');
+
+        await elm.initialize();
+        await requestWakeLock();
+        state.running = true;
+        setStatus(`OBD-II USB (${baudRate} baud)`, 'connected');
+        obdPollLoop();
+      } catch (err) {
+        log(`USB Error: ${err.message}`);
+        await stopAll();
+        setStatus('USB Failed', 'error');
+      }
+    }
+
+    // 3. GPS Fallback
+    let gpsWatchId = null;
+    async function startGps() {
+      if (!navigator.geolocation) {
+        alert('Geolocation is not supported by this browser.');
+        return;
+      }
+      await stopAll();
+      state.mode = 'gps';
+      state.running = true;
+      el.btnGps.classList.add('active');
+      setStatus('Acquiring GPS...', 'connecting');
+      await requestWakeLock();
+
+      gpsWatchId = navigator.geolocation.watchPosition(
+        (pos) => {
+          setStatus('GPS Active', 'connected');
+          const mps = pos.coords.speed; // meters/sec or null
+          state.speedKmh = mps !== null ? mps * 3.6 : 0;
+          state.rpm = 0;
+          state.pollCount++;
+          render();
+        },
+        (err) => {
+          log(`GPS Error: ${err.message}`);
+          setStatus('GPS Error', 'error');
+        },
+        { enableHighAccuracy: true, maximumAge: 500 }
+      );
+    }
+
+    // 4. Demo Simulator
+    let demoRaf = null;
+    async function startDemo() {
+      await stopAll();
+      state.mode = 'demo';
+      state.running = true;
+      state.coolantC = 90;
+      el.btnDemo.classList.add('active');
+      el.simBar.classList.add('visible');
+      setStatus('Demo Simulator', 'connected');
+
+      let t = 0;
+      function tick() {
+        if (!state.running || state.mode !== 'demo') return;
+        if (state.simAuto) {
+          t += 0.025;
+          const target = Math.max(0, 85 + Math.sin(t) * 55 + Math.cos(t * 0.4) * 25);
+          el.simSlider.value = Math.round(target);
+        }
+        const targetKmh = parseFloat(el.simSlider.value);
+        state.speedKmh += (targetKmh - state.speedKmh) * 0.12;
+        // Simulated 5-speed automatic transmission RPM curve
+        const gearSpeed = (state.speedKmh % 42) / 42;
+        state.rpm = state.speedKmh < 2 ? 750 : 1600 + gearSpeed * 3800;
+        state.pollCount++;
+        render();
+        demoRaf = requestAnimationFrame(tick);
+      }
+      tick();
+    }
+
+    // ==========================================
+
+    async function startNative(type) {
+      await stopAll(); state.mode=type; state.lastTickMs=performance.now();
+      (type==='ble'?el.btnBle:type==='paired'?el.btnUsb:el.btnGps).classList.add('active');
+      setStatus('Connecting…','connecting'); GoDSpeeDNative.connect(type);
+    }
+    async function nativeReady(type,name) {
+      if(state.mode!==type) return;
+      elm.rxBuffer=''; elm.writeFn=async str=>GoDSpeeDNative.send(str);
+      elm.closeFn=async()=>GoDSpeeDNative.disconnect();
+      try { setStatus('Initializing '+name,'connecting'); await elm.initialize();
+        if(state.mode!==type)return; state.running=true; state.lastTickMs=performance.now(); setStatus(name,'connected'); obdPollLoop();
+      } catch(e){if(state.mode===type)nativeError(e.message);}
+    }
+    function nativeData(str){elm.onReceiveChunk(str);}
+    function nativeGps(kmh){if(state.mode!=='gps')return; state.running=true; state.speedKmh=kmh; state.rpm=0; state.pollCount++;setStatus('GPS Active','connected');render();}
+    async function nativeError(msg){log(msg);await stopAll();setStatus(msg,'error');render();}
+    // Button Bindings
+    // ==========================================
+    el.btnBle.onclick = () => (state.mode === 'ble' ? stopAll() : startNative('ble'));
+    el.btnUsb.onclick = () => (state.mode === 'paired' ? stopAll() : startNative('paired'));
+    el.btnGps.onclick = () => (state.mode === 'gps' ? stopAll() : startNative('gps'));
+    el.btnDemo.onclick = () => (state.mode === 'demo' ? stopAll() : startDemo());
+
+    el.btnSimAuto.onclick = () => {
+      state.simAuto = !state.simAuto;
+      el.btnSimAuto.classList.toggle('active', state.simAuto);
+    };
+
+    el.btnUnit.onclick = () => {
+      state.unit = state.unit === 'mph' ? 'kmh' : 'mph';
+      el.btnUnit.textContent = state.unit.toUpperCase();
+      render();
+    };
+
+    el.btnHud.onclick = () => {
+      const active = document.body.classList.toggle('hud-mirror');
+      el.btnHud.classList.toggle('active', active);
+    };
+
+    el.btnLog.onclick = () => {
+      const visible = el.logBox.classList.toggle('visible');
+      el.btnLog.classList.toggle('active', visible);
+    };
+
+    const menuToggle = document.getElementById('menuToggle');
+    const appMenu = document.getElementById('appMenu');
+    function setMenu(open) {
+      appMenu.hidden = !open;
+      menuToggle.setAttribute('aria-expanded', String(open));
+      menuToggle.setAttribute('aria-label', (open ? 'Close' : 'Open') + ' GoDSpeeD menu');
+    }
+    menuToggle.addEventListener('click', () => setMenu(appMenu.hidden));
+    document.addEventListener('click', e => {
+      if (!appMenu.hidden && !appMenu.contains(e.target) && !menuToggle.contains(e.target)) setMenu(false);
+    });
+    document.addEventListener('keydown', e => { if (e.key === 'Escape') { setMenu(false); menuToggle.focus(); } });
+    render();
+  </script>
+</body>
+</html>
