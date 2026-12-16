@@ -332,13 +332,20 @@
       .controls { max-height: 62dvh; }
     }
     /* Compact header, movable dashboard and independent custom accents. */
-    :root { --speed-color:#e6ca75; --rpm-color:#cdb46b; --readout-color:#f4e4ac; }
+    :root { --speedStart-color:#e6ca75; --speedEnd-color:#f6e6ad; --rpmStart-color:#cdb46b; --rpmEnd-color:#f4e4ac; --speedNumber-color:#f4e4ac; --rpmNumber-color:#f4e4ac; --cardNumber-color:#f4e4ac; }
     body { justify-content:flex-start; }
-    .topbar { flex-direction:row; align-items:center; justify-content:flex-start; padding:5px 12px; min-height:62px; gap:12px; }
+    .topbar { position:sticky; top:0; flex-direction:row; align-items:center; justify-content:flex-start; padding:5px 12px; min-height:62px; gap:8px; }
     .brand-row { display:flex; flex:0 0 54px; }
     .compact-icon { width:54px; height:50px; }
     .compact-icon .chevron { bottom:-2px; right:0; }
-    .status-pill { flex:1; font-size:.95rem; overflow-wrap:anywhere; min-width:0; }
+    .status-pill { flex:1; font-size:.85rem; overflow-wrap:anywhere; min-width:0; }
+    #statusText { display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:2; overflow:hidden; }
+    #saveLayoutQuick { padding:6px 10px; flex:none; font-size:.8rem; }
+    [data-widget] { touch-action:none; user-select:none; -webkit-user-select:none; }
+    #cluster .dragging-widget { z-index:30; outline:2px solid #e6ca75; outline-offset:3px; }
+    .layout-actions { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
+    .layout-actions button { width:100%; }
+    .color-controls { align-items:start; }
     .controls { max-height:min(76dvh,580px); overscroll-behavior:contain; }
     #cluster { min-height:calc(100dvh - 90px); padding-bottom:8px; justify-content:center; }
     .gauge-slot { width:min(420px,86vw,53dvh); height:min(420px,86vw,53dvh); flex:none; }
@@ -360,12 +367,14 @@
     .color-controls { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:8px; }
     .color-controls label { display:flex; flex-direction:column; align-items:center; gap:6px; text-align:center; font-size:.76rem; color:var(--muted); }
     .color-controls input { width:100%; height:42px; padding:2px; background:#141310; border:1px solid #9c8545; border-radius:6px; }
-    .track-fill { stroke:var(--speed-color); filter:drop-shadow(0 0 9px var(--speed-color)); }
-    .track-bg { stroke:var(--speed-color); opacity:.22; }
-    .rpm-fill { stroke:var(--rpm-color); }
-    .rpm-track-bg { stroke:var(--rpm-color); opacity:.22; }
-    .speed-val { color:var(--readout-color); text-shadow:0 0 20px var(--readout-color); }
-    .rpm-readout span, .stat-value { color:var(--readout-color); }
+    .track-fill { stroke:url(#speedGrad); filter:drop-shadow(0 0 8px var(--speedStart-color)); }
+    .track-bg { stroke:url(#speedGrad); opacity:.40; }
+    .rpm-fill { stroke:url(#rpmGrad); }
+    .rpm-track-bg { stroke:url(#rpmGrad); opacity:.40; }
+    .speed-val { color:var(--speedNumber-color); text-shadow:0 0 14px var(--speedNumber-color); }
+    .rpm-readout span { color:var(--rpmNumber-color); }
+    .stat-value { color:var(--cardNumber-color); }
+    #statRpm { color:var(--rpmNumber-color); }
     #startupSplash { position:fixed; inset:0; z-index:4000; display:grid; place-items:center; background:#080808; }
     #startupSplash img { width:min(100%,860px); max-height:100%; object-fit:contain; }
     .drag-preview { position:fixed; z-index:5000; pointer-events:none; transform:translate(-50%,-50%); border:2px solid #e6ca75; border-radius:12px; background:#141310eb; color:#f4e4ac; padding:12px 18px; text-align:center; font-weight:bold; box-shadow:0 0 15px #000; }
@@ -394,6 +403,7 @@
       <span id="statusText">Disconnected</span>
     </div>
 
+    <button type="button" id="saveLayoutQuick" hidden>Save</button>
     <div class="controls" id="appMenu" hidden>
       <button id="btnBle" class="primary">Bluetooth LE</button>
       <button id="btnUsb">Paired Bluetooth</button>
@@ -409,20 +419,24 @@
       <button id="btnCopyDiag">Copy adapter log</button>
       <section class="config-section" aria-label="Dashboard gauges">
         <div class="config-heading">Gauges</div>
-        <div class="config-help">Hold and drag onto the dashboard; tap to show or hide.</div>
+        <div class="config-help">Hold any existing gauge to move it, or hold a gauge here and drag onto the dashboard. Tap a menu gauge to show or hide.</div>
         <div class="palette-line">
           <button type="button" class="palette-arrow" id="palettePrev" aria-label="Previous gauges">‹</button>
           <div id="gaugePalette" class="gauge-palette"></div>
           <button type="button" class="palette-arrow" id="paletteNext" aria-label="Next gauges">›</button>
         </div>
-        <button type="button" id="resetLayout">Reset layout</button>
+        <div class="layout-actions"><button type="button" id="saveLayout">Save layout</button><button type="button" id="resetLayout">Reset layout</button></div>
       </section>
       <section class="config-section" aria-label="Gauge accents">
         <div class="config-heading">Gauge accents</div>
         <div class="color-controls">
-          <label>Speed ring<input type="color" id="speedColor" value="#e6ca75"></label>
-          <label>RPM ring<input type="color" id="rpmColor" value="#cdb46b"></label>
-          <label>Numbers<input type="color" id="readoutColor" value="#f4e4ac"></label>
+          <label>Speed ring 1<input type="color" id="speedStartColor" value="#e6ca75"></label>
+          <label>Speed ring 2<input type="color" id="speedEndColor" value="#f6e6ad"></label>
+          <label>Speed number<input type="color" id="speedNumberColor" value="#f4e4ac"></label>
+          <label>RPM ring 1<input type="color" id="rpmStartColor" value="#cdb46b"></label>
+          <label>RPM ring 2<input type="color" id="rpmEndColor" value="#f4e4ac"></label>
+          <label>RPM number<input type="color" id="rpmNumberColor" value="#f4e4ac"></label>
+          <label>Other numbers<input type="color" id="cardNumberColor" value="#f4e4ac"></label>
         </div>
         <button type="button" id="resetColors">Restore gold colors</button>
       </section>
@@ -439,10 +453,13 @@
     <div class="gauge-slot" data-slot="main"><div class="gauge-wrap" data-widget="main">
       <svg class="speed-svg" viewBox="0 0 300 300">
         <defs>
-          <linearGradient id="speedGrad" x1="0%" y1="100%" x2="100%" y2="0%">
-            <stop offset="0%" stop-color="#9c8545" />
-            <stop offset="55%" stop-color="#e6ca75" />
-            <stop offset="100%" stop-color="#f6e6ad" />
+          <linearGradient id="speedGrad" x1="100%" y1="0%" x2="0%" y2="100%">
+            <stop offset="0%" style="stop-color:var(--speedStart-color)" />
+            <stop offset="100%" style="stop-color:var(--speedEnd-color)" />
+          </linearGradient>
+          <linearGradient id="rpmGrad" x1="100%" y1="0%" x2="0%" y2="100%">
+            <stop offset="0%" style="stop-color:var(--rpmStart-color)" />
+            <stop offset="100%" style="stop-color:var(--rpmEnd-color)" />
           </linearGradient>
         </defs>
 
@@ -1029,7 +1046,7 @@
     }
     function nativeData(str){elm.onReceiveChunk(str);}
     function nativeGps(kmh){if(state.mode!=='gps')return; state.running=true; state.speedKmh=kmh; state.rpm=0; state.pollCount++;setStatus('GPS Active','connected');render();}
-    async function nativeError(msg){log(msg);await stopAll();setStatus(msg,'error');render();}
+    async function nativeError(msg){log(msg);await stopAll();setStatus(msg.length>58?'Adapter error — open Log':msg,'error');render();}
     // Button Bindings
     // ==========================================
     el.btnBle.onclick = () => (state.mode === 'ble' ? stopAll() : startNative('ble'));
@@ -1085,7 +1102,7 @@
     const widgetNames = Object.keys(widgetLabels);
     const widgets = Object.fromEntries(widgetNames.map(id=>[id,document.querySelector('[data-widget="'+id+'"]')]));
     const slots = Object.fromEntries(widgetNames.map(id=>[id,document.querySelector('[data-slot="'+id+'"]')]));
-    const defaultColors = {speed:'#e6ca75',rpm:'#cdb46b',readout:'#f4e4ac'};
+    const defaultColors = {speedStart:'#e6ca75',speedEnd:'#f6e6ad',rpmStart:'#cdb46b',rpmEnd:'#f4e4ac',speedNumber:'#f4e4ac',rpmNumber:'#f4e4ac',cardNumber:'#f4e4ac'};
     const colorKeys=Object.keys(defaultColors);
     function readPreference(key,fallback) {try{return JSON.parse(localStorage.getItem(key))||fallback;}catch(_){return fallback;}}
     function savePreference(key,value) {try{localStorage.setItem(key,JSON.stringify(value));}catch(_){}}
@@ -1097,13 +1114,14 @@
       const p=item.position;
       if(p&&Number.isFinite(p.x)&&Number.isFinite(p.y))layout[id].position={x:Math.max(0,Math.min(1,p.x)),y:Math.max(0,Math.min(1,p.y))};
     }
-    const colors={...defaultColors},savedColors=readPreference('godspeed.colors.v1',{});
+    const colors={...defaultColors},oldColors=readPreference('godspeed.colors.v1',{});
+    const savedColors=readPreference('godspeed.colors.v2',{speedStart:oldColors.speed,speedEnd:oldColors.speed,rpmStart:oldColors.rpm,rpmEnd:oldColors.rpm,speedNumber:oldColors.readout,rpmNumber:oldColors.readout,cardNumber:oldColors.readout});
     for(const key of colorKeys)if(typeof savedColors[key]==='string'&&/^#[0-9a-f]{6}$/i.test(savedColors[key]))colors[key]=savedColors[key];
     function applyColors(){
       for(const key of colorKeys){document.documentElement.style.setProperty('--'+key+'-color',colors[key]);document.getElementById(key+'Color').value=colors[key];}
     }
-    for(const key of colorKeys)document.getElementById(key+'Color').addEventListener('input',e=>{colors[key]=e.target.value;applyColors();savePreference('godspeed.colors.v1',colors);});
-    document.getElementById('resetColors').onclick=()=>{Object.assign(colors,defaultColors);applyColors();savePreference('godspeed.colors.v1',colors);};
+    for(const key of colorKeys)document.getElementById(key+'Color').addEventListener('input',e=>{colors[key]=e.target.value;applyColors();savePreference('godspeed.colors.v2',colors);});
+    document.getElementById('resetColors').onclick=()=>{Object.assign(colors,defaultColors);applyColors();savePreference('godspeed.colors.v2',colors);};
     function positionWidgets(){
       const landscape=window.matchMedia('(orientation:landscape) and (max-height:540px)').matches;
       const gauge=landscape?Math.min(window.innerWidth*.44,window.innerHeight*.70,dashboard.clientWidth):Math.min(window.innerWidth*.86,window.innerHeight*.53,420,dashboard.clientWidth);
@@ -1131,44 +1149,74 @@
       positionWidgets();
     }
     let drag=null,suppressClickUntil=0;
-    function dragStart(e,id){
+    const saveQuick=document.getElementById('saveLayoutQuick');
+    const saveLayoutButton=document.getElementById('saveLayout');
+    function persistLayout(showSave=false){
+      savePreference('godspeed.layout.v1',layout);
+      if(showSave)saveQuick.hidden=false;
+    }
+    function confirmSave(){
+      persistLayout();saveQuick.hidden=true;saveLayoutButton.textContent='Layout saved';
+      setTimeout(()=>{saveLayoutButton.textContent='Save layout';},1000);
+    }
+    saveQuick.onclick=confirmSave;saveLayoutButton.onclick=confirmSave;
+    function moveDraggedWidget(d,x,y){
+      const rect=dashboard.getBoundingClientRect(),w=widgets[d.id];
+      const mirrored=document.body.classList.contains('hud-mirror');
+      const offsetX=mirrored?rect.right-x:x-rect.left, offsetY=y-rect.top;
+      const clamp=(v,max)=>max>0?Math.max(0,Math.min(1,v/max)):0;
+      const grabX=d.source==='widget'?d.grabX:w.offsetWidth/2;
+      const grabY=d.source==='widget'?d.grabY:w.offsetHeight/2;
+      layout[d.id].position={x:clamp(offsetX-grabX,dashboard.clientWidth-w.offsetWidth),y:clamp(offsetY-grabY,dashboard.clientHeight-w.offsetHeight)};
+      positionWidgets();
+    }
+    function dragStart(e,id,source='palette'){
       if(e.button!==0||drag)return;
-      const pointerId=e.pointerId;
-      drag={id,pointerId,x:e.clientX,y:e.clientY,started:false,moved:false,preview:null,timer:null};
+      if(source==='widget'&&!document.getElementById('appMenu').hidden)return;
+      const pointerId=e.pointerId,w=widgets[id];
+      const rect=w.getBoundingClientRect(),mirrored=document.body.classList.contains('hud-mirror');
+      drag={id,pointerId,source,x:e.clientX,y:e.clientY,started:false,moved:false,timer:null,
+        original:{visible:layout[id].visible,position:layout[id].position?{...layout[id].position}:null},
+        grabX:mirrored?rect.right-e.clientX:e.clientX-rect.left,grabY:e.clientY-rect.top};
       try{document.body.setPointerCapture(pointerId);}catch(_){}
       drag.timer=setTimeout(()=>{
         if(!drag||drag.pointerId!==pointerId)return;
         drag.started=true;setMenu(false);
-        const preview=document.createElement('div');preview.className='drag-preview';preview.textContent=widgetLabels[id];
-        document.body.appendChild(preview);drag.preview=preview;preview.style.left=drag.x+'px';preview.style.top=drag.y+'px';
+        layout[id].visible=true;layout[id].position={x:0,y:0};applyLayout();
+        w.classList.add('dragging-widget');
+        moveDraggedWidget(drag,drag.x,drag.y);
       },380);
     }
     function dragMove(e){
       if(!drag||drag.pointerId!==e.pointerId)return;
       if(!drag.started&&Math.hypot(e.clientX-drag.x,e.clientY-drag.y)>12){clearTimeout(drag.timer);drag.moved=true;}
-      if(drag.started){if(e.cancelable)e.preventDefault();drag.preview.style.left=e.clientX+'px';drag.preview.style.top=e.clientY+'px';}
+      if(drag.started){if(e.cancelable)e.preventDefault();moveDraggedWidget(drag,e.clientX,e.clientY);}
     }
     function dragEnd(e,cancel=false){
       if(!drag||drag.pointerId!==e.pointerId)return;
-      const d=drag;drag=null;clearTimeout(d.timer);if(d.preview)d.preview.remove();
+      const d=drag;drag=null;clearTimeout(d.timer);
+      widgets[d.id].classList.remove('dragging-widget');
       try{document.body.releasePointerCapture(d.pointerId);}catch(_){}
       suppressClickUntil=performance.now()+350;
-      if(cancel||d.moved&&!d.started)return;
-      if(!d.started){layout[d.id].visible=!layout[d.id].visible;applyLayout();savePreference('godspeed.layout.v1',layout);return;}
+      if(!d.started){
+        if(!cancel&&!d.moved&&d.source==='palette'){layout[d.id].visible=!layout[d.id].visible;applyLayout();persistLayout(true);}
+        return;
+      }
       const rect=dashboard.getBoundingClientRect();
-      if(e.clientX<rect.left||e.clientX>rect.right||e.clientY<rect.top||e.clientY>rect.bottom)return;
-      const item=layout[d.id];item.visible=true;item.position={x:0,y:0};applyLayout();
-      const w=widgets[d.id],width=w.offsetWidth,height=w.offsetHeight;
-      const mirrored=document.body.classList.contains('hud-mirror');
-      const x=mirrored?rect.right-e.clientX:e.clientX-rect.left,y=e.clientY-rect.top;
-      const clamp=(v,max)=>max>0?Math.max(0,Math.min(1,v/max)):0;
-      item.position={x:clamp(x-width/2,dashboard.clientWidth-width),y:clamp(y-height/2,dashboard.clientHeight-height)};
-      positionWidgets();savePreference('godspeed.layout.v1',layout);
+      if(cancel||e.clientX<rect.left||e.clientX>rect.right||e.clientY<rect.top||e.clientY>rect.bottom){
+        layout[d.id]=d.original;applyLayout();return;
+      }
+      moveDraggedWidget(d,e.clientX,e.clientY);
+      persistLayout(true);
+    }
+    for(const id of widgetNames){
+      widgets[id].addEventListener('pointerdown',e=>dragStart(e,id,'widget'));
+      widgets[id].addEventListener('contextmenu',e=>e.preventDefault());
     }
     for(const id of widgetNames){
       const b=document.createElement('button');b.type='button';b.className='gauge-option';b.dataset.gauge=id;b.textContent=widgetLabels[id];
       b.addEventListener('pointerdown',e=>dragStart(e,id));
-      b.addEventListener('click',e=>{if(e.detail!==0||performance.now()<suppressClickUntil)return;layout[id].visible=!layout[id].visible;applyLayout();savePreference('godspeed.layout.v1',layout);});
+      b.addEventListener('click',e=>{if(e.detail!==0||performance.now()<suppressClickUntil)return;layout[id].visible=!layout[id].visible;applyLayout();persistLayout(true);});
       b.addEventListener('contextmenu',e=>e.preventDefault());palette.appendChild(b);
     }
     document.addEventListener('click',e=>{if(performance.now()<suppressClickUntil&&(e.target===document.body||e.target.closest?.('.gauge-option'))){e.preventDefault();e.stopImmediatePropagation();}},true);
@@ -1177,7 +1225,7 @@
     document.addEventListener('pointercancel',e=>dragEnd(e,true));
     document.getElementById('palettePrev').onclick=()=>palette.scrollBy({left:-240,behavior:'smooth'});
     document.getElementById('paletteNext').onclick=()=>palette.scrollBy({left:240,behavior:'smooth'});
-    document.getElementById('resetLayout').onclick=()=>{Object.assign(layout,defaultLayout());applyLayout();savePreference('godspeed.layout.v1',layout);};
+    document.getElementById('resetLayout').onclick=()=>{Object.assign(layout,defaultLayout());applyLayout();persistLayout(true);};
     window.addEventListener('resize',positionWidgets);
     if('ResizeObserver' in window)new ResizeObserver(positionWidgets).observe(dashboard);
     applyColors();applyLayout();
