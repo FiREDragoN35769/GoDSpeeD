@@ -331,15 +331,61 @@
       .title-art img { height: 60px; max-height: 16dvh; }
       .controls { max-height: 62dvh; }
     }
+    /* Compact header, movable dashboard and independent custom accents. */
+    :root { --speed-color:#e6ca75; --rpm-color:#cdb46b; --readout-color:#f4e4ac; }
+    body { justify-content:flex-start; }
+    .topbar { flex-direction:row; align-items:center; justify-content:flex-start; padding:5px 12px; min-height:62px; gap:12px; }
+    .brand-row { display:flex; flex:0 0 54px; }
+    .compact-icon { width:54px; height:50px; }
+    .compact-icon .chevron { bottom:-2px; right:0; }
+    .status-pill { flex:1; font-size:.95rem; overflow-wrap:anywhere; min-width:0; }
+    .controls { max-height:min(76dvh,580px); overscroll-behavior:contain; }
+    #cluster { min-height:calc(100dvh - 90px); padding-bottom:8px; justify-content:center; }
+    .gauge-slot { width:min(420px,86vw,53dvh); height:min(420px,86vw,53dvh); flex:none; }
+    .gauge-slot .gauge-wrap { width:100%; height:100%; }
+    .widget-slot { min-width:0; min-height:96px; display:flex; }
+    .widget-slot > .stat-card { flex:1; min-width:0; }
+    #cluster .placed-widget { position:absolute; z-index:2; margin:0; }
+    #cluster .placed-widget.stat-card { width:var(--placed-card-width,46%); }
+    #cluster .placed-widget.gauge-wrap { width:var(--placed-gauge-size,80%); height:var(--placed-gauge-size,80%); }
+    [hidden] { display:none!important; }
+    .config-section { grid-column:1/-1; display:flex; flex-direction:column; gap:8px; padding-top:10px; border-top:1px solid #88743f; }
+    .config-heading { font-size:.9rem; color:var(--text); font-weight:bold; }
+    .config-help { color:var(--muted); font-size:.76rem; line-height:1.35; }
+    .palette-line { display:grid; grid-template-columns:35px minmax(0,1fr) 35px; align-items:center; gap:4px; }
+    .palette-arrow { min-height:48px; padding:4px; font-size:1.15rem; }
+    .gauge-palette { display:flex; overflow-x:auto; gap:8px; padding:2px; scrollbar-width:thin; }
+    .gauge-option { flex:0 0 112px; min-height:58px; touch-action:none; user-select:none; -webkit-user-select:none; }
+    .gauge-option[aria-pressed="true"] { box-shadow:inset 0 0 0 1px #b59b55; background:#292416; }
+    .color-controls { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:8px; }
+    .color-controls label { display:flex; flex-direction:column; align-items:center; gap:6px; text-align:center; font-size:.76rem; color:var(--muted); }
+    .color-controls input { width:100%; height:42px; padding:2px; background:#141310; border:1px solid #9c8545; border-radius:6px; }
+    .track-fill { stroke:var(--speed-color); filter:drop-shadow(0 0 9px var(--speed-color)); }
+    .track-bg { stroke:var(--speed-color); opacity:.22; }
+    .rpm-fill { stroke:var(--rpm-color); }
+    .rpm-track-bg { stroke:var(--rpm-color); opacity:.22; }
+    .speed-val { color:var(--readout-color); text-shadow:0 0 20px var(--readout-color); }
+    .rpm-readout span, .stat-value { color:var(--readout-color); }
+    #startupSplash { position:fixed; inset:0; z-index:4000; display:grid; place-items:center; background:#080808; }
+    #startupSplash img { width:min(100%,860px); max-height:100%; object-fit:contain; }
+    .drag-preview { position:fixed; z-index:5000; pointer-events:none; transform:translate(-50%,-50%); border:2px solid #e6ca75; border-radius:12px; background:#141310eb; color:#f4e4ac; padding:12px 18px; text-align:center; font-weight:bold; box-shadow:0 0 15px #000; }
+    @media (orientation:landscape) and (max-height:540px) {
+      #cluster { min-height:calc(100dvh - 80px); }
+      .gauge-slot { width:min(44vw,70dvh); height:min(44vw,70dvh); }
+      .widget-slot { min-height:68px; }
+      .stat-card { padding:8px 5px; }
+      .controls { max-height:70dvh; }
+    }
   </style>
 </head>
 <body>
+  <div id="startupSplash" role="status" aria-label="GoDSpeeD starting"><img src="title-art.webp" alt="GoDSpeeD HD"></div>
 
   <!-- Top Controls -->
   <header class="topbar">
     <div class="brand-row">
-      <button id="menuToggle" type="button" class="app-icon title-art" aria-label="Open GoDSpeeD menu" aria-expanded="false" aria-controls="appMenu">
-        <img src="title-art.webp" alt="GoDSpeeD HD" width="260" height="100" draggable="false">
+      <button id="menuToggle" type="button" class="app-icon compact-icon" aria-label="Open GoDSpeeD menu" aria-expanded="false" aria-controls="appMenu">
+        <svg viewBox="0 0 64 64" width="44" height="44" aria-hidden="true"><circle cx="32" cy="32" r="28" fill="#080808" stroke="#e6ca75" stroke-width="2"/><path d="M14 44 A22 22 0 1 1 50 44 M18 35l4 -1 M24 20l3 5 M39 20l-3 5 M46 35l-4 -1 M32 35l11 -13 M22 48h20" fill="none" stroke="#e6ca75" stroke-width="2.5" stroke-linecap="round"/><circle cx="32" cy="35" r="3" fill="#f4e4ac"/></svg>
         <span class="chevron" aria-hidden="true">⌄</span>
       </button>
     </div>
@@ -360,6 +406,26 @@
       <button id="btnUnit">MPH</button>
       <button id="btnHud" aria-pressed="false">HUD Mirror: Off</button>
       <button id="btnLog">Log</button>
+      <button id="btnCopyDiag">Copy adapter log</button>
+      <section class="config-section" aria-label="Dashboard gauges">
+        <div class="config-heading">Gauges</div>
+        <div class="config-help">Hold and drag onto the dashboard; tap to show or hide.</div>
+        <div class="palette-line">
+          <button type="button" class="palette-arrow" id="palettePrev" aria-label="Previous gauges">‹</button>
+          <div id="gaugePalette" class="gauge-palette"></div>
+          <button type="button" class="palette-arrow" id="paletteNext" aria-label="Next gauges">›</button>
+        </div>
+        <button type="button" id="resetLayout">Reset layout</button>
+      </section>
+      <section class="config-section" aria-label="Gauge accents">
+        <div class="config-heading">Gauge accents</div>
+        <div class="color-controls">
+          <label>Speed ring<input type="color" id="speedColor" value="#e6ca75"></label>
+          <label>RPM ring<input type="color" id="rpmColor" value="#cdb46b"></label>
+          <label>Numbers<input type="color" id="readoutColor" value="#f4e4ac"></label>
+        </div>
+        <button type="button" id="resetColors">Restore gold colors</button>
+      </section>
       <div id="simBar" class="sim-bar">
         <label for="simSlider">Demo Throttle</label>
         <input id="simSlider" type="range" min="0" max="220" value="0" />
@@ -370,7 +436,7 @@
 
   <!-- Main Cluster -->
   <main id="cluster">
-    <div class="gauge-wrap">
+    <div class="gauge-slot" data-slot="main"><div class="gauge-wrap" data-widget="main">
       <svg class="speed-svg" viewBox="0 0 300 300">
         <defs>
           <linearGradient id="speedGrad" x1="0%" y1="100%" x2="100%" y2="0%">
@@ -405,25 +471,28 @@
         <div id="speedUnit" class="speed-unit">MPH</div>
         <div class="rpm-readout"><span id="rpmVal">0</span> RPM</div>
       </div>
-    </div>
+    </div></div>
 
     <section class="stats-grid">
-      <div class="stat-card">
+      <div class="widget-slot" data-slot="max"><div class="stat-card" data-widget="max">
         <div class="stat-label">Max Speed</div>
         <div id="statMax" class="stat-value">0 mph</div>
-      </div>
-      <div class="stat-card">
+      </div></div>
+      <div class="widget-slot" data-slot="trip"><div class="stat-card" data-widget="trip">
         <div class="stat-label">Trip Distance</div>
         <div id="statTrip" class="stat-value">0.00 mi</div>
-      </div>
-      <div class="stat-card">
+      </div></div>
+      <div class="widget-slot" data-slot="coolant"><div class="stat-card" data-widget="coolant">
         <div class="stat-label">Coolant Temp</div>
         <div id="statCoolant" class="stat-value">-- °F</div>
-      </div>
-      <div class="stat-card">
+      </div></div>
+      <div class="widget-slot" data-slot="poll"><div class="stat-card" data-widget="poll">
         <div class="stat-label">Poll Rate</div>
         <div id="statHz" class="stat-value">0 Hz</div>
-      </div>
+      </div></div>
+      <div class="widget-slot" data-slot="rpm" hidden><div class="stat-card" data-widget="rpm" hidden>
+        <div class="stat-label">Engine RPM</div><div id="statRpm" class="stat-value">0 RPM</div>
+      </div></div>
     </section>
   </main>
 
@@ -543,7 +612,7 @@
       el.rpmVal.textContent = Math.round(state.rpm).toLocaleString();
       const rpmPct = Math.min(1, Math.max(0, state.rpm / MAX_RPM));
       el.rpmArc.style.strokeDashoffset = RPM_ARC_LEN * (1 - rpmPct);
-      el.rpmArc.style.stroke = state.rpm > 6200 ? '#f6e6ad' : '#cdb46b';
+      document.getElementById('statRpm').textContent = Math.round(state.rpm).toLocaleString() + ' RPM';
 
       const dispMax = isMph ? state.maxSpeedKmh * 0.621371 : state.maxSpeedKmh;
       const dispTrip = isMph ? state.tripKm * 0.621371 : state.tripKm;
@@ -612,7 +681,7 @@
         });
       }
 
-      async initialize() {
+      async initialize(requireVehicle = false) {
         log('Initializing ELM327...');
         // Reset & configure for fast polling
         const initSeq = [
@@ -629,9 +698,12 @@
           try {
             const res = await this.sendCommand(cmd, timeout);
             log(`> ${cmd} -> ${res.replace(/\n+/g, ' | ')}`);
+            if (requireVehicle && cmd === '0100' && !/41\s*00(?:\s*[0-9A-F]{2}){4}/i.test(res)) {
+              throw new Error('No supported OBD-II response from vehicle; check ignition and adapter.');
+            }
           } catch (e) {
             log(`! ${cmd}: ${e.message}`);
-            if (cmd === 'ATZ') throw e;
+            if (cmd === 'ATZ' || requireVehicle && cmd === '0100') throw e;
           }
         }
       }
@@ -929,11 +1001,29 @@
       (type==='ble'?el.btnBle:type==='paired'?el.btnUsb:el.btnGps).classList.add('active');
       setStatus('Connecting…','connecting'); GoDSpeeDNative.connect(type);
     }
+    function nativeAdapterDiagnostic(message) {
+      log(message);
+      el.logBox.classList.add('visible');
+      el.btnLog.classList.add('active');
+    }
+    async function verifyAdapterIdentity() {
+      const reply = await elm.sendCommand('ATI', 3500);
+      log('> ATI -> ' + reply.replace(/\n+/g, ' | '));
+      if (!/ELM\s*327|STN\s*\d+|OBDLink|VLINKER/i.test(reply)) {
+        throw new Error('A30M responded but did not identify an ELM-compatible protocol; copy the adapter log.');
+      }
+    }
     async function nativeReady(type,name) {
       if(state.mode!==type) return;
       elm.rxBuffer=''; elm.writeFn=async str=>GoDSpeeDNative.send(str);
       elm.closeFn=async()=>GoDSpeeDNative.disconnect();
-      try { setStatus('Initializing '+name,'connecting'); await elm.initialize();
+      try { setStatus('Initializing '+name,'connecting');
+        if (/^A30M/i.test(name)) {
+          try { await verifyAdapterIdentity(); }
+          catch(e) { throw new Error('A30M serial handshake failed: '+e.message+' — copy adapter log.'); }
+        }
+        if(state.mode!==type)return;
+        await elm.initialize(/^A30M/i.test(name));
         if(state.mode!==type)return; state.running=true; state.lastTickMs=performance.now(); setStatus(name,'connected'); obdPollLoop();
       } catch(e){if(state.mode===type)nativeError(e.message);}
     }
@@ -966,6 +1056,11 @@
       setMenu(false);
     };
 
+    document.getElementById('btnCopyDiag').onclick = () => {
+      if (typeof GoDSpeeDNative !== 'undefined' && typeof GoDSpeeDNative.copyDiagnostics === 'function') {
+        GoDSpeeDNative.copyDiagnostics(el.logBox.innerText);
+      }
+    };
     el.btnLog.onclick = () => {
       const visible = el.logBox.classList.toggle('visible');
       el.btnLog.classList.toggle('active', visible);
@@ -983,6 +1078,112 @@
       if (!appMenu.hidden && !appMenu.contains(e.target) && !menuToggle.contains(e.target)) setMenu(false);
     });
     document.addEventListener('keydown', e => { if (e.key === 'Escape') { setMenu(false); menuToggle.focus(); } });
+    // Dashboard customization: keep positions relative to available screen space.
+    const dashboard = document.getElementById('cluster');
+    const palette = document.getElementById('gaugePalette');
+    const widgetLabels = {main:'Speed / RPM',max:'Max Speed',trip:'Trip Distance',coolant:'Coolant Temp',poll:'Poll Rate',rpm:'Engine RPM'};
+    const widgetNames = Object.keys(widgetLabels);
+    const widgets = Object.fromEntries(widgetNames.map(id=>[id,document.querySelector('[data-widget="'+id+'"]')]));
+    const slots = Object.fromEntries(widgetNames.map(id=>[id,document.querySelector('[data-slot="'+id+'"]')]));
+    const defaultColors = {speed:'#e6ca75',rpm:'#cdb46b',readout:'#f4e4ac'};
+    const colorKeys=Object.keys(defaultColors);
+    function readPreference(key,fallback) {try{return JSON.parse(localStorage.getItem(key))||fallback;}catch(_){return fallback;}}
+    function savePreference(key,value) {try{localStorage.setItem(key,JSON.stringify(value));}catch(_){}}
+    function defaultLayout(){return Object.fromEntries(widgetNames.map(id=>[id,{visible:id!=='rpm',position:null}]));}
+    const layout=defaultLayout(), savedLayout=readPreference('godspeed.layout.v1',{});
+    for(const id of widgetNames){
+      const item=savedLayout[id]; if(!item||typeof item.visible!=='boolean')continue;
+      layout[id].visible=item.visible;
+      const p=item.position;
+      if(p&&Number.isFinite(p.x)&&Number.isFinite(p.y))layout[id].position={x:Math.max(0,Math.min(1,p.x)),y:Math.max(0,Math.min(1,p.y))};
+    }
+    const colors={...defaultColors},savedColors=readPreference('godspeed.colors.v1',{});
+    for(const key of colorKeys)if(typeof savedColors[key]==='string'&&/^#[0-9a-f]{6}$/i.test(savedColors[key]))colors[key]=savedColors[key];
+    function applyColors(){
+      for(const key of colorKeys){document.documentElement.style.setProperty('--'+key+'-color',colors[key]);document.getElementById(key+'Color').value=colors[key];}
+    }
+    for(const key of colorKeys)document.getElementById(key+'Color').addEventListener('input',e=>{colors[key]=e.target.value;applyColors();savePreference('godspeed.colors.v1',colors);});
+    document.getElementById('resetColors').onclick=()=>{Object.assign(colors,defaultColors);applyColors();savePreference('godspeed.colors.v1',colors);};
+    function positionWidgets(){
+      const landscape=window.matchMedia('(orientation:landscape) and (max-height:540px)').matches;
+      const gauge=landscape?Math.min(window.innerWidth*.44,window.innerHeight*.70,dashboard.clientWidth):Math.min(window.innerWidth*.86,window.innerHeight*.53,420,dashboard.clientWidth);
+      const grid=dashboard.querySelector('.stats-grid');
+      const cols=landscape||window.innerWidth<=640?2:4;
+      dashboard.style.setProperty('--placed-card-width',Math.max(75,(grid.clientWidth-10*(cols-1))/cols)+'px');
+      dashboard.style.setProperty('--placed-gauge-size',gauge+'px');
+      for(const id of widgetNames){
+        const w=widgets[id],p=layout[id].position;if(!layout[id].visible||!p)continue;
+        w.style.left=(p.x*Math.max(0,dashboard.clientWidth-w.offsetWidth))+'px';
+        w.style.top=(p.y*Math.max(0,dashboard.clientHeight-w.offsetHeight))+'px';
+      }
+    }
+    function applyLayout(){
+      for(const id of widgetNames){
+        const w=widgets[id],slot=slots[id],item=layout[id];
+        w.hidden=!item.visible;
+        if(item.visible&&item.position){
+          dashboard.appendChild(w);w.classList.add('placed-widget');slot.hidden=id==='rpm';
+        }else{
+          slot.appendChild(w);slot.hidden=!item.visible;w.classList.remove('placed-widget');w.style.removeProperty('left');w.style.removeProperty('top');
+        }
+        const choice=palette.querySelector('[data-gauge="'+id+'"]');if(choice)choice.setAttribute('aria-pressed',String(item.visible));
+      }
+      positionWidgets();
+    }
+    let drag=null,suppressClickUntil=0;
+    function dragStart(e,id){
+      if(e.button!==0||drag)return;
+      const pointerId=e.pointerId;
+      drag={id,pointerId,x:e.clientX,y:e.clientY,started:false,moved:false,preview:null,timer:null};
+      try{document.body.setPointerCapture(pointerId);}catch(_){}
+      drag.timer=setTimeout(()=>{
+        if(!drag||drag.pointerId!==pointerId)return;
+        drag.started=true;setMenu(false);
+        const preview=document.createElement('div');preview.className='drag-preview';preview.textContent=widgetLabels[id];
+        document.body.appendChild(preview);drag.preview=preview;preview.style.left=drag.x+'px';preview.style.top=drag.y+'px';
+      },380);
+    }
+    function dragMove(e){
+      if(!drag||drag.pointerId!==e.pointerId)return;
+      if(!drag.started&&Math.hypot(e.clientX-drag.x,e.clientY-drag.y)>12){clearTimeout(drag.timer);drag.moved=true;}
+      if(drag.started){if(e.cancelable)e.preventDefault();drag.preview.style.left=e.clientX+'px';drag.preview.style.top=e.clientY+'px';}
+    }
+    function dragEnd(e,cancel=false){
+      if(!drag||drag.pointerId!==e.pointerId)return;
+      const d=drag;drag=null;clearTimeout(d.timer);if(d.preview)d.preview.remove();
+      try{document.body.releasePointerCapture(d.pointerId);}catch(_){}
+      suppressClickUntil=performance.now()+350;
+      if(cancel||d.moved&&!d.started)return;
+      if(!d.started){layout[d.id].visible=!layout[d.id].visible;applyLayout();savePreference('godspeed.layout.v1',layout);return;}
+      const rect=dashboard.getBoundingClientRect();
+      if(e.clientX<rect.left||e.clientX>rect.right||e.clientY<rect.top||e.clientY>rect.bottom)return;
+      const item=layout[d.id];item.visible=true;item.position={x:0,y:0};applyLayout();
+      const w=widgets[d.id],width=w.offsetWidth,height=w.offsetHeight;
+      const mirrored=document.body.classList.contains('hud-mirror');
+      const x=mirrored?rect.right-e.clientX:e.clientX-rect.left,y=e.clientY-rect.top;
+      const clamp=(v,max)=>max>0?Math.max(0,Math.min(1,v/max)):0;
+      item.position={x:clamp(x-width/2,dashboard.clientWidth-width),y:clamp(y-height/2,dashboard.clientHeight-height)};
+      positionWidgets();savePreference('godspeed.layout.v1',layout);
+    }
+    for(const id of widgetNames){
+      const b=document.createElement('button');b.type='button';b.className='gauge-option';b.dataset.gauge=id;b.textContent=widgetLabels[id];
+      b.addEventListener('pointerdown',e=>dragStart(e,id));
+      b.addEventListener('click',e=>{if(e.detail!==0||performance.now()<suppressClickUntil)return;layout[id].visible=!layout[id].visible;applyLayout();savePreference('godspeed.layout.v1',layout);});
+      b.addEventListener('contextmenu',e=>e.preventDefault());palette.appendChild(b);
+    }
+    document.addEventListener('click',e=>{if(performance.now()<suppressClickUntil&&(e.target===document.body||e.target.closest?.('.gauge-option'))){e.preventDefault();e.stopImmediatePropagation();}},true);
+    document.addEventListener('pointermove',dragMove,{passive:false});
+    document.addEventListener('pointerup',e=>dragEnd(e));
+    document.addEventListener('pointercancel',e=>dragEnd(e,true));
+    document.getElementById('palettePrev').onclick=()=>palette.scrollBy({left:-240,behavior:'smooth'});
+    document.getElementById('paletteNext').onclick=()=>palette.scrollBy({left:240,behavior:'smooth'});
+    document.getElementById('resetLayout').onclick=()=>{Object.assign(layout,defaultLayout());applyLayout();savePreference('godspeed.layout.v1',layout);};
+    window.addEventListener('resize',positionWidgets);
+    if('ResizeObserver' in window)new ResizeObserver(positionWidgets).observe(dashboard);
+    applyColors();applyLayout();
+    const splash=document.getElementById('startupSplash');
+    setTimeout(()=>{splash.hidden=true;},1200);
+    splash.addEventListener('click',()=>{splash.hidden=true;});
     render();
   </script>
 </body>
