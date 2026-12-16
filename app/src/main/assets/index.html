@@ -341,7 +341,14 @@
     .status-pill { flex:1; font-size:.85rem; overflow-wrap:anywhere; min-width:0; }
     #statusText { display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:2; overflow:hidden; }
     #saveLayoutQuick { padding:6px 10px; flex:none; font-size:.8rem; }
-    [data-widget] { touch-action:none; user-select:none; -webkit-user-select:none; }
+    #cluster, #cluster *, [data-widget], [data-widget] *, .gauge-option, .gauge-option * {
+      -webkit-touch-callout:none !important;
+      -webkit-user-select:none !important;
+      user-select:none !important;
+    }
+    [data-widget], [data-widget] * { touch-action:none; }
+    .rpm-readout { margin-top:6px; }
+    .speed-unit { margin-top:12px; }
     #cluster .dragging-widget { z-index:30; outline:2px solid #e6ca75; outline-offset:3px; }
     .layout-actions { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
     .layout-actions button { width:100%; }
@@ -485,8 +492,8 @@
       <div class="speed-readout">
         <div class="gauge-label">GROUND SPEED</div>
         <div id="speedVal" class="speed-val">0</div>
-        <div id="speedUnit" class="speed-unit">MPH</div>
         <div class="rpm-readout"><span id="rpmVal">0</span> RPM</div>
+        <div id="speedUnit" class="speed-unit">MPH</div>
       </div>
     </div></div>
 
@@ -1172,13 +1179,14 @@
     }
     function dragStart(e,id,source='palette'){
       if(e.button!==0||drag)return;
+      if(e.cancelable&&e.preventDefault)e.preventDefault();
       if(source==='widget'&&!document.getElementById('appMenu').hidden)return;
       const pointerId=e.pointerId,w=widgets[id];
       const rect=w.getBoundingClientRect(),mirrored=document.body.classList.contains('hud-mirror');
-      drag={id,pointerId,source,x:e.clientX,y:e.clientY,started:false,moved:false,timer:null,
+      drag={id,pointerId,source,isTouch:!!e.isTouch,x:e.clientX,y:e.clientY,started:false,moved:false,timer:null,
         original:{visible:layout[id].visible,position:layout[id].position?{...layout[id].position}:null},
         grabX:mirrored?rect.right-e.clientX:e.clientX-rect.left,grabY:e.clientY-rect.top};
-      try{document.body.setPointerCapture(pointerId);}catch(_){}
+      if(!drag.isTouch)try{document.body.setPointerCapture(pointerId);}catch(_){}
       drag.timer=setTimeout(()=>{
         if(!drag||drag.pointerId!==pointerId)return;
         drag.started=true;setMenu(false);
@@ -1196,7 +1204,7 @@
       if(!drag||drag.pointerId!==e.pointerId)return;
       const d=drag;drag=null;clearTimeout(d.timer);
       widgets[d.id].classList.remove('dragging-widget');
-      try{document.body.releasePointerCapture(d.pointerId);}catch(_){}
+      if(!d.isTouch)try{document.body.releasePointerCapture(d.pointerId);}catch(_){}
       suppressClickUntil=performance.now()+350;
       if(!d.started){
         if(!cancel&&!d.moved&&d.source==='palette'){layout[d.id].visible=!layout[d.id].visible;applyLayout();persistLayout(true);}
@@ -1209,15 +1217,55 @@
       moveDraggedWidget(d,e.clientX,e.clientY);
       persistLayout(true);
     }
-    for(const id of widgetNames){
-      widgets[id].addEventListener('pointerdown',e=>dragStart(e,id,'widget'));
-      widgets[id].addEventListener('contextmenu',e=>e.preventDefault());
+    // Touch events explicitly suppress Android WebView's native selection recognizer.
+    // Mouse and S Pen pointer events use the same drag state without duplicate touch starts.
+    function touchEvent(e,t){
+      return {button:0,pointerId:'touch:'+t.identifier,clientX:t.clientX,clientY:t.clientY,isTouch:true,
+        cancelable:e.cancelable,preventDefault:()=>{if(e.cancelable)e.preventDefault();}};
     }
+    function matchingTouch(e){
+      if(!drag||!drag.isTouch)return null;
+      return Array.from(e.changedTouches).find(t=>'touch:'+t.identifier===drag.pointerId)||null;
+    }
+    function wireDragHandle(handle,id,source){
+      handle.addEventListener('pointerdown',e=>{
+        if(e.pointerType==='touch')return;
+        dragStart(e,id,source);
+      });
+      handle.addEventListener('touchstart',e=>{
+        if(e.cancelable)e.preventDefault();
+        if(e.touches.length!==1||drag)return;
+        const t=e.changedTouches[0];if(t)dragStart(touchEvent(e,t),id,source);
+      },{passive:false});
+      handle.addEventListener('contextmenu',e=>e.preventDefault());
+      handle.addEventListener('selectstart',e=>e.preventDefault());
+      handle.addEventListener('dragstart',e=>e.preventDefault());
+    }
+    dashboard.addEventListener('selectstart',e=>e.preventDefault());
+    dashboard.addEventListener('contextmenu',e=>e.preventDefault());
+    palette.addEventListener('selectstart',e=>e.preventDefault());
+    for(const id of widgetNames)wireDragHandle(widgets[id],id,'widget');
+    document.addEventListener('touchstart',e=>{
+      if(drag&&drag.isTouch&&e.touches.length>1)dragEnd({pointerId:drag.pointerId},true);
+    },{capture:true,passive:false});
+    document.addEventListener('touchmove',e=>{
+      const t=matchingTouch(e);if(!t)return;
+      if(e.cancelable)e.preventDefault();
+      dragMove(touchEvent(e,t));
+    },{capture:true,passive:false});
+    document.addEventListener('touchend',e=>{
+      const t=matchingTouch(e);if(!t)return;
+      if(e.cancelable)e.preventDefault();
+      dragEnd(touchEvent(e,t));
+    },{capture:true,passive:false});
+    document.addEventListener('touchcancel',e=>{
+      const t=matchingTouch(e);if(t)dragEnd(touchEvent(e,t),true);
+    },{capture:true,passive:false});
     for(const id of widgetNames){
       const b=document.createElement('button');b.type='button';b.className='gauge-option';b.dataset.gauge=id;b.textContent=widgetLabels[id];
-      b.addEventListener('pointerdown',e=>dragStart(e,id));
+      wireDragHandle(b,id,'palette');
       b.addEventListener('click',e=>{if(e.detail!==0||performance.now()<suppressClickUntil)return;layout[id].visible=!layout[id].visible;applyLayout();persistLayout(true);});
-      b.addEventListener('contextmenu',e=>e.preventDefault());palette.appendChild(b);
+      palette.appendChild(b);
     }
     document.addEventListener('click',e=>{if(performance.now()<suppressClickUntil&&(e.target===document.body||e.target.closest?.('.gauge-option'))){e.preventDefault();e.stopImmediatePropagation();}},true);
     document.addEventListener('pointermove',dragMove,{passive:false});
