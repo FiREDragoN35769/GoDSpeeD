@@ -7,9 +7,10 @@
     <uses-permission android:name="android.permission.BLUETOOTH_SCAN" android:usesPermissionFlags="neverForLocation"/>
     <uses-feature android:name="android.hardware.bluetooth" android:required="false"/>
     <uses-feature android:name="android.hardware.bluetooth_le" android:required="false"/>
-    <application android:label="GoDSpeeD" android:icon="@drawable/ic_godspeed" android:theme="@style/AppTheme" android:allowBackup="false" android:usesCleartextTraffic="false">
+    <application android:label="GoDSpeeD" android:icon="@mipmap/ic_godspeed_hd" android:roundIcon="@mipmap/ic_godspeed_hd" android:theme="@style/AppTheme" android:allowBackup="false" android:usesCleartextTraffic="false">
         <activity android:name=".MainActivity" android:exported="true" android:configChanges="orientation|screenSize|keyboardHidden">
             <intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter>
         </activity>
     </application>
 </manifest>
+

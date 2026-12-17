@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>GoDSpeeD</title>
   <meta name="theme-color" content="#080808">
-  <link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2064%2064%22%20width%3D%2244%22%20height%3D%2244%22%20aria-hidden%3D%22true%22%3E%3Ccircle%20cx%3D%2232%22%20cy%3D%2232%22%20r%3D%2228%22%20fill%3D%22%23080808%22%20stroke%3D%22%23e6ca75%22%20stroke-width%3D%222%22%2F%3E%3Cpath%20d%3D%22M14%2044%20A22%2022%200%201%201%2050%2044%20M18%2035l4%20-1%20M24%2020l3%205%20M39%2020l-3%205%20M46%2035l-4%20-1%20M32%2035l11%20-13%22%20fill%3D%22none%22%20stroke%3D%22%23e6ca75%22%20stroke-width%3D%222.5%22%20stroke-linecap%3D%22round%22%2F%3E%3Ccircle%20cx%3D%2232%22%20cy%3D%2235%22%20r%3D%223%22%20fill%3D%22%23f4e4ac%22%2F%3E%3Cpath%20d%3D%22M22%2048h20%22%20stroke%3D%22%23e6ca75%22%20stroke-width%3D%222%22%2F%3E%3C%2Fsvg%3E">
+  <link rel="icon" href="launcher-icon.webp" type="image/webp">
   <style>
     :root {
       --bg: #080808;
@@ -337,7 +337,8 @@
     .topbar { position:sticky; top:0; flex-direction:row; align-items:center; justify-content:flex-start; padding:5px 12px; min-height:62px; gap:8px; }
     .brand-row { display:flex; flex:0 0 54px; }
     .compact-icon { width:54px; height:50px; }
-    .compact-icon .chevron { bottom:-2px; right:0; }
+    .compact-icon .chevron { bottom:-2px; right:0; z-index:1; }
+    .menu-badge {display:block;object-fit:contain;border-radius:50%;box-shadow:0 0 6px #0688dd99;}
     .status-pill { flex:1; font-size:.85rem; overflow-wrap:anywhere; min-width:0; }
     #statusText { display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:2; overflow:hidden; }
     #saveLayoutQuick { padding:6px 10px; flex:none; font-size:.8rem; }
@@ -433,7 +434,7 @@
   <header class="topbar">
     <div class="brand-row">
       <button id="menuToggle" type="button" class="app-icon compact-icon" aria-label="Open GoDSpeeD menu" aria-expanded="false" aria-controls="appMenu">
-        <svg viewBox="0 0 64 64" width="44" height="44" aria-hidden="true"><circle cx="32" cy="32" r="28" fill="#080808" stroke="#e6ca75" stroke-width="2"/><path d="M14 44 A22 22 0 1 1 50 44 M18 35l4 -1 M24 20l3 5 M39 20l-3 5 M46 35l-4 -1 M32 35l11 -13 M22 48h20" fill="none" stroke="#e6ca75" stroke-width="2.5" stroke-linecap="round"/><circle cx="32" cy="35" r="3" fill="#f4e4ac"/></svg>
+        <img class="menu-badge" src="launcher-icon.webp" alt="" aria-hidden="true" width="48" height="48">
         <span class="chevron" aria-hidden="true">⌄</span>
       </button>
     </div>
