@@ -392,6 +392,38 @@
       .stat-card { padding:8px 5px; }
       .controls { max-height:70dvh; }
     }
+
+    /* GoDSpeeD HD: machined metal, carbon fiber and luminous instrumentation. */
+    :root { --bezel-metal:conic-gradient(from -45deg,#53300c,#ffecaa 11%,#b46d16 19%,#fff4cb 26%,#604014 35%,#d8a449 49%,#3b2109 60%,#fff1ad 71%,#ab6010 83%,#ffda75 92%,#53300c); }
+    body {background:radial-gradient(ellipse at 50% 25%,#142337 0%,#080b10 45%,#040506 90%);font-family:system-ui,sans-serif;}
+    .topbar {background:linear-gradient(180deg,#232934,#080c11 55%,#15130d);border:2px solid #c4933e;box-shadow:0 3px 12px #000,inset 0 0 0 1px #ffe7a0;}
+    .topbar::before,.topbar::after,.stat-card::before,.stat-card::after {display:none;}
+    .status-pill {color:#e8e9ef;}
+    .gauge-wrap {border-radius:50%;background:var(--bezel-metal);padding:7px;box-shadow:0 9px 20px #000,0 0 14px #92613355,inset 0 0 2px 1px #ffe9b0;}
+    .gauge-wrap::before {content:'';position:absolute;inset:2.5%;border-radius:50%;background:radial-gradient(circle at 38% 22%,#24364c 0%,#101920 32%,#070a0f 66%,#010203 100%);border:2px solid #14171c;box-shadow:inset 0 0 18px 8px #000,0 0 0 1px #cf963c;pointer-events:none;}
+    .gauge-wrap::after {content:'';position:absolute;inset:5%;border-radius:50%;box-shadow:inset 0 1px 2px #ffffff45,inset 0 -7px 12px #0009;pointer-events:none;}
+    .speed-svg {position:absolute;inset:0;z-index:1;}
+    .track-bg {stroke-width:8;opacity:.25;}
+    .track-fill {stroke-width:8;stroke-linecap:butt;}
+    .rpm-track-bg,.rpm-fill {stroke-width:5;stroke-linecap:butt;}
+    .rpm-fill {filter:drop-shadow(0 0 5px var(--rpmStart-color));}
+    .main-instrument {position:absolute;inset:0;width:100%;height:100%;z-index:2;pointer-events:none;}
+    .speed-readout {z-index:3;inset:25% 18% 17%;justify-content:center;gap:3px;}
+    .gauge-label {font-family:system-ui,sans-serif;font-size:clamp(.58rem,2.8vw,.92rem);letter-spacing:.15em;margin:0;color:#e6d2a3;}
+    .speed-val {font-family:system-ui,sans-serif;font-weight:750;font-size:clamp(2.8rem,15vw,6rem);letter-spacing:-.075em;line-height:1.05;text-shadow:0 0 12px var(--speedNumber-color);}
+    .rpm-readout {font-family:system-ui,sans-serif;color:#e7d4a3;margin:0;font-size:clamp(.68rem,3.2vw,1rem);font-weight:700;}
+    .speed-unit {font-size:clamp(.62rem,3vw,1rem);color:#e1c38d;letter-spacing:.18em;margin:0;}
+    .stat-card {isolation:isolate;border:1px solid #dda84d;border-radius:15px;background:linear-gradient(145deg,#343034,#ac7628 2%,#1a171a 5%,#111820 25%,#080b11 60%,#2b2420 96%,#cf963c);box-shadow:inset 0 0 0 2px #15110a,0 4px 9px #0009;padding:8px 5px 5px;overflow:hidden;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;}
+    .stat-label {font-size:clamp(.58rem,2.65vw,.8rem);font-weight:750;color:#f2dcb1;letter-spacing:.075em;line-height:1.15;z-index:1;margin:0 0 2px;}
+    .stat-art {display:block;width:100%;height:66px;pointer-events:none;}
+    .stat-value {z-index:1;font-size:clamp(.98rem,4.75vw,1.5rem);font-weight:750;letter-spacing:-.03em;line-height:1.15;color:var(--cardNumber-color);text-shadow:0 0 8px var(--cardNumber-color);white-space:nowrap;}
+    .widget-slot {min-height:112px;}
+    .sr-only {position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap;}
+    .trip-unit {font-size:.82rem;font-weight:750;color:#e6d2a3;letter-spacing:.16em;}
+    #cluster {gap:10px;min-height:calc(100dvh - 90px);}
+    .stats-grid {gap:9px;}
+    @media (orientation:landscape) and (max-height:540px){.stat-art {height:45px;}.widget-slot {min-height:82px;}.speed-val {font-size:clamp(2.4rem,13dvh,5rem);}.gauge-label{font-size:.7rem;}}
+    @media (prefers-reduced-motion:reduce){.track-fill,.rpm-fill{transition:none;}}
   </style>
 </head>
 <body>
@@ -445,7 +477,7 @@
           <label>RPM number<input type="color" id="rpmNumberColor" value="#f4e4ac"></label>
           <label>Other numbers<input type="color" id="cardNumberColor" value="#f4e4ac"></label>
         </div>
-        <button type="button" id="resetColors">Restore gold colors</button>
+        <div class="layout-actions"><button type="button" id="vibrantColors">Vibrant HD colors</button><button type="button" id="resetColors">Restore gold colors</button></div>
       </section>
       <div id="simBar" class="sim-bar">
         <label for="simSlider">Demo Throttle</label>
@@ -489,6 +521,7 @@
           transform="rotate(150 150 150)" />
       </svg>
 
+      <canvas class="main-instrument" id="instrumentFace" aria-hidden="true"></canvas>
       <div class="speed-readout">
         <div class="gauge-label">GROUND SPEED</div>
         <div id="speedVal" class="speed-val">0</div>
@@ -499,23 +532,23 @@
 
     <section class="stats-grid">
       <div class="widget-slot" data-slot="max"><div class="stat-card" data-widget="max">
-        <div class="stat-label">Max Speed</div>
+        <div class="stat-label">Max Speed</div><canvas class="stat-art" data-dial="max" aria-hidden="true"></canvas>
         <div id="statMax" class="stat-value">0 mph</div>
       </div></div>
       <div class="widget-slot" data-slot="trip"><div class="stat-card" data-widget="trip">
-        <div class="stat-label">Trip Distance</div>
-        <div id="statTrip" class="stat-value">0.00 mi</div>
+        <div class="stat-label">Trip Distance</div><canvas class="stat-art" data-dial="trip" aria-hidden="true"></canvas>
+        <div id="statTrip" class="stat-value sr-only">0.00 mi</div><div class="trip-unit" id="tripUnit" aria-hidden="true">MI</div>
       </div></div>
       <div class="widget-slot" data-slot="coolant"><div class="stat-card" data-widget="coolant">
-        <div class="stat-label">Coolant Temp</div>
+        <div class="stat-label">Coolant Temp</div><canvas class="stat-art" data-dial="coolant" aria-hidden="true"></canvas>
         <div id="statCoolant" class="stat-value">-- °F</div>
       </div></div>
       <div class="widget-slot" data-slot="poll"><div class="stat-card" data-widget="poll">
-        <div class="stat-label">Poll Rate</div>
+        <div class="stat-label">Poll Rate</div><canvas class="stat-art" data-dial="poll" aria-hidden="true"></canvas>
         <div id="statHz" class="stat-value">0 Hz</div>
       </div></div>
       <div class="widget-slot" data-slot="rpm" hidden><div class="stat-card" data-widget="rpm" hidden>
-        <div class="stat-label">Engine RPM</div><div id="statRpm" class="stat-value">0 RPM</div>
+        <div class="stat-label">Engine RPM</div><canvas class="stat-art" data-dial="rpm" aria-hidden="true"></canvas><div id="statRpm" class="stat-value">0 RPM</div>
       </div></div>
     </section>
   </main>
@@ -543,6 +576,7 @@
       tripKm: 0,
       lastTickMs: performance.now(),
       pollCount: 0,
+      pollHz: 0,
       lastHzCheck: performance.now(),
       running: false,
       simAuto: false,
@@ -633,16 +667,19 @@
       const speedPct = Math.min(1, Math.max(0, displaySpeed / maxScale));
       el.speedArc.style.strokeDashoffset = SPEED_ARC_LEN * (1 - speedPct);
 
-      el.rpmVal.textContent = Math.round(state.rpm).toLocaleString();
+      const engineAvailable = state.running && ['ble','paired','usb','demo'].includes(state.mode);
+      el.rpmVal.textContent = engineAvailable ? Math.round(state.rpm).toLocaleString() : '—';
       const rpmPct = Math.min(1, Math.max(0, state.rpm / MAX_RPM));
       el.rpmArc.style.strokeDashoffset = RPM_ARC_LEN * (1 - rpmPct);
-      document.getElementById('statRpm').textContent = Math.round(state.rpm).toLocaleString() + ' RPM';
+      document.getElementById('statRpm').textContent = (engineAvailable ? Math.round(state.rpm).toLocaleString() : '—') + ' RPM';
 
       const dispMax = isMph ? state.maxSpeedKmh * 0.621371 : state.maxSpeedKmh;
       const dispTrip = isMph ? state.tripKm * 0.621371 : state.tripKm;
       el.statMax.textContent = `${Math.round(dispMax)} ${isMph ? 'mph' : 'km/h'}`;
       el.statTrip.textContent = `${dispTrip.toFixed(2)} ${isMph ? 'mi' : 'km'}`;
+      document.getElementById('tripUnit').textContent=isMph?'MI':'KM';
 
+      if (state.coolantC === null) el.statCoolant.textContent = `-- °${isMph ? 'F' : 'C'}`;
       if (state.coolantC !== null) {
         const temp = isMph ? Math.round(state.coolantC * 9 / 5 + 32) : state.coolantC;
         el.statCoolant.textContent = `${temp} °${isMph ? 'F' : 'C'}`;
@@ -650,10 +687,13 @@
 
       if (now - state.lastHzCheck >= 1000) {
         const hz = (state.pollCount * 1000) / (now - state.lastHzCheck);
+        state.pollHz = hz;
         el.statHz.textContent = `${hz.toFixed(1)} Hz`;
         state.pollCount = 0;
         state.lastHzCheck = now;
       }
+      if (!state.running) { state.pollHz=0; el.statHz.textContent="0.0 Hz"; }
+      queueInstrumentPaint();
     }
 
     // ==========================================
@@ -781,7 +821,7 @@
             if (tmp !== null) state.coolantC = tmp;
           }
 
-          state.pollCount++;
+          if(spd !== null || rpm !== null) state.pollCount++;
           cycle++;
           render();
         } catch (err) {
@@ -798,7 +838,7 @@
     async function stopAll() {
       state.running = false;
       if(window.GoDSpeeDNative) GoDSpeeDNative.disconnect();
-      state.speedKmh=0; state.rpm=0; state.coolantC=null; el.statCoolant.textContent='-- °F';
+      state.speedKmh=0; state.rpm=0; state.coolantC=null; state.pollCount=0; state.pollHz=0; state.lastHzCheck=performance.now(); el.statCoolant.textContent='-- °F';
       state.simAuto = false;
       el.btnSimAuto.classList.remove('active');
       el.simBar.classList.remove('visible');
@@ -812,6 +852,7 @@
       await elm.disconnect();
       state.mode = null;
       setStatus('Disconnected', '');
+      render();
     }
 
     // 1. Bluetooth LE OBD-II
@@ -1031,7 +1072,8 @@
       el.btnLog.classList.add('active');
     }
     async function verifyAdapterIdentity() {
-      const reply = await elm.sendCommand('ATI', 3500);
+      log('Checking A30M for standard serial identity; Bluetooth pairing alone does not establish an OBD-II session.');
+      const reply = await elm.sendCommand('ATI', 5000);
       log('> ATI -> ' + reply.replace(/\n+/g, ' | '));
       if (!/ELM\s*327|STN\s*\d+|OBDLink|VLINKER/i.test(reply)) {
         throw new Error('A30M responded but did not identify an ELM-compatible protocol; copy the adapter log.');
@@ -1047,9 +1089,9 @@
           catch(e) { throw new Error('A30M serial handshake failed: '+e.message+' — copy adapter log.'); }
         }
         if(state.mode!==type)return;
-        await elm.initialize(/^A30M/i.test(name));
+        await elm.initialize(true);
         if(state.mode!==type)return; state.running=true; state.lastTickMs=performance.now(); setStatus(name,'connected'); obdPollLoop();
-      } catch(e){if(state.mode===type)nativeError(e.message);}
+      } catch(e){if(state.mode===type){if(/^A30M/i.test(name))log('A30M compatibility is not confirmed. The vendor protocol may be required; use Copy adapter log.');nativeError(e.message);}}
     }
     function nativeData(str){elm.onReceiveChunk(str);}
     function nativeGps(kmh){if(state.mode!=='gps')return; state.running=true; state.speedKmh=kmh; state.rpm=0; state.pollCount++;setStatus('GPS Active','connected');render();}
@@ -1109,7 +1151,8 @@
     const widgetNames = Object.keys(widgetLabels);
     const widgets = Object.fromEntries(widgetNames.map(id=>[id,document.querySelector('[data-widget="'+id+'"]')]));
     const slots = Object.fromEntries(widgetNames.map(id=>[id,document.querySelector('[data-slot="'+id+'"]')]));
-    const defaultColors = {speedStart:'#e6ca75',speedEnd:'#f6e6ad',rpmStart:'#cdb46b',rpmEnd:'#f4e4ac',speedNumber:'#f4e4ac',rpmNumber:'#f4e4ac',cardNumber:'#f4e4ac'};
+    const goldColors = {speedStart:'#e6ca75',speedEnd:'#f6e6ad',rpmStart:'#cdb46b',rpmEnd:'#f4e4ac',speedNumber:'#f4e4ac',rpmNumber:'#f4e4ac',cardNumber:'#f4e4ac'};
+    const defaultColors = {speedStart:'#10aaff',speedEnd:'#53f9ff',rpmStart:'#ff253d',rpmEnd:'#ffad39',speedNumber:'#e8ffff',rpmNumber:'#ff765c',cardNumber:'#70ffcf'};
     const colorKeys=Object.keys(defaultColors);
     function readPreference(key,fallback) {try{return JSON.parse(localStorage.getItem(key))||fallback;}catch(_){return fallback;}}
     function savePreference(key,value) {try{localStorage.setItem(key,JSON.stringify(value));}catch(_){}}
@@ -1126,9 +1169,78 @@
     for(const key of colorKeys)if(typeof savedColors[key]==='string'&&/^#[0-9a-f]{6}$/i.test(savedColors[key]))colors[key]=savedColors[key];
     function applyColors(){
       for(const key of colorKeys){document.documentElement.style.setProperty('--'+key+'-color',colors[key]);document.getElementById(key+'Color').value=colors[key];}
+      queueInstrumentPaint();
     }
     for(const key of colorKeys)document.getElementById(key+'Color').addEventListener('input',e=>{colors[key]=e.target.value;applyColors();savePreference('godspeed.colors.v2',colors);});
-    document.getElementById('resetColors').onclick=()=>{Object.assign(colors,defaultColors);applyColors();savePreference('godspeed.colors.v2',colors);};
+    function chooseColors(preset){Object.assign(colors,preset);applyColors();savePreference('godspeed.colors.v2',colors);}
+    document.getElementById('resetColors').onclick=()=>chooseColors(goldColors);
+    document.getElementById('vibrantColors').onclick=()=>chooseColors(defaultColors);
+
+    // HD instrument renderer. No network assets or simulated telemetry outside Demo mode.
+    let paintFrame=0;
+    const mainFace=document.getElementById('instrumentFace');
+    const miniFaces=Array.from(document.querySelectorAll('[data-dial]'));
+    function queueInstrumentPaint(){if(!paintFrame)paintFrame=requestAnimationFrame(()=>{paintFrame=0;paintInstrumentFaces();});}
+    function canvasContext(canvas,width,height){
+      const dpr=Math.min(2,window.devicePixelRatio||1),w=Math.round(canvas.clientWidth*dpr),h=Math.round(canvas.clientHeight*dpr);
+      if(!w||!h)return null;
+      if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h;}
+      const c=canvas.getContext('2d');if(!c)return null;
+      c.setTransform(w/width,0,0,h/height,0,0);c.clearRect(0,0,width,height);return c;
+    }
+    const rad=d=>d*Math.PI/180;
+    const clamp01=v=>Math.max(0,Math.min(1,v));
+    function segment(c,x,y,a,r1,r2,stroke,width){c.beginPath();c.moveTo(x+Math.cos(a)*r1,y+Math.sin(a)*r1);c.lineTo(x+Math.cos(a)*r2,y+Math.sin(a)*r2);c.strokeStyle=stroke;c.lineWidth=width;c.stroke();}
+    function ring(c,x,y,r,start,end,color,width){c.beginPath();c.arc(x,y,r,rad(start),rad(end));c.strokeStyle=color;c.lineWidth=width;c.stroke();}
+    function mark(c,x,y,r,angle,color,size){
+      const a=rad(angle);c.save();c.translate(x,y);c.rotate(a);c.shadowColor=color;c.shadowBlur=size;const g=c.createLinearGradient(r-size,0,r+size,0);g.addColorStop(0,'#fff');g.addColorStop(1,color);c.fillStyle=g;c.beginPath();c.moveTo(r-size,0);c.lineTo(r+size,-size*.48);c.lineTo(r+size,size*.48);c.closePath();c.fill();c.restore();
+    }
+    function drawMain(c,isMph){
+      ring(c,150,150,141,0,360,'#f5d894',.65);ring(c,150,150,116,150,390,'#b5833f',.8);
+      const total=isMph?160:260,major=isMph?8:13;
+      c.textAlign='center';c.textBaseline='middle';c.font='bold 8.5px system-ui, sans-serif';
+      for(let i=0;i<=major*4;i++){
+        const a=rad(150+240*i/(major*4)),big=i%4===0;
+        segment(c,150,150,a,big?130:133,136,big?colors.speedEnd:'#8b969e',big?1.65:.65);
+        if(big){c.fillStyle='#f4f2e9';c.fillText(Math.round(total*i/(major*4)),150+Math.cos(a)*140,150+Math.sin(a)*140);}
+      }
+      for(let i=0;i<=32;i++){
+        const a=rad(150+240*i/32);segment(c,150,150,a,i%4===0?93:96,99,i>=24?'#ff5e50':colors.rpmEnd,i%4===0?1.4:.55);
+      }
+      const speed=(isMph?state.speedKmh*.621371:state.speedKmh)/total;
+      const engine=state.running&&['ble','paired','usb','demo'].includes(state.mode);
+      mark(c,150,150,124,150+240*clamp01(speed),colors.speedStart,7);
+      if(engine)mark(c,150,150,102,150+240*clamp01(state.rpm/MAX_RPM),colors.rpmStart,5);
+      c.textAlign='center';c.font='bold 9px system-ui, sans-serif';c.fillStyle='#b7c6d0';c.fillText('GoDSpeeD HD',150,263);
+      c.fillStyle='#a67a38';c.font='7px system-ui, sans-serif';c.fillText('●',150,273);
+    }
+    function rounded(c,x,y,w,h,r){c.beginPath();if(typeof c.roundRect==="function")c.roundRect(x,y,w,h,r);else c.rect(x,y,w,h);}
+    function drawMini(c,id,isMph){
+      const x=75,y=60,r=48,start=200,end=340,unitSpeed=isMph?.621371:1;
+      const specs={max:[state.maxSpeedKmh*unitSpeed,0,isMph?160:260,colors.speedStart,colors.speedEnd],coolant:[state.coolantC,-40,140,'#27baff','#ff5643'],poll:[state.pollHz,0,Math.max(10,Math.ceil(state.pollHz/10)*10),'#34e8a6','#eaff85'],rpm:[state.running&&['ble','paired','usb','demo'].includes(state.mode)?state.rpm:null,0,8000,colors.rpmStart,colors.rpmEnd]};
+      if(id==='trip'){
+        const g=c.createLinearGradient(0,8,0,67);g.addColorStop(0,'#f6d591');g.addColorStop(.2,'#5b350e');g.addColorStop(.48,'#e4ab46');g.addColorStop(1,'#2c1909');
+        c.fillStyle=g;rounded(c,9,11,132,54,9);c.fill();c.fillStyle='#060b10';rounded(c,12,14,126,48,7);c.fill();
+        c.strokeStyle='#6d4c26';c.lineWidth=.8;for(let i=0;i<8;i++){c.beginPath();c.moveTo(23+i*15,17);c.lineTo(23+i*15,59);c.stroke();}
+        const shine=c.createLinearGradient(0,15,0,62);shine.addColorStop(0,'#fff3');shine.addColorStop(.42,'#0000');shine.addColorStop(1,'#0009');c.fillStyle=shine;c.fillRect(13,16,124,44);
+        c.fillStyle=colors.cardNumber;c.textAlign='center';c.textBaseline='middle';c.font='bold 23px monospace';let distance=(state.tripKm*unitSpeed).toFixed(2);c.fillText(distance.length>8?distance:distance.padStart(6,'0'),75,38,116);return;
+      }
+      const [value,min,max,first,last]=specs[id];
+      let metal=c.createLinearGradient(25,12,117,65);metal.addColorStop(0,'#53310d');metal.addColorStop(.2,'#fff1b0');metal.addColorStop(.42,'#a9671b');metal.addColorStop(.65,'#fff1a4');metal.addColorStop(1,'#4a2909');
+      ring(c,x,y,r+5,start,end,metal,5);ring(c,x,y,r,start,end,'#040608',5);
+      let color=c.createLinearGradient(30,65,120,10);color.addColorStop(0,first);color.addColorStop(1,last);ring(c,x,y,r-2,start,end,'#29303a',4);
+      const pct=value===null?0:clamp01((value-min)/(max-min));
+      if(value!==null&&pct>0){c.save();c.shadowBlur=5;c.shadowColor=first;ring(c,x,y,r-2,start,start+(end-start)*pct,color,4);c.restore();}
+      c.font='bold 8px system-ui, sans-serif';c.fillStyle='#e4d8be';c.textAlign='center';c.textBaseline='middle';
+      for(let i=0;i<=20;i++){const a=rad(start+(end-start)*i/20);segment(c,x,y,a,i%5===0?36:39,43,i%5===0?'#f4dbad':'#a2b3c2',i%5===0?1.5:.7);}
+      c.fillText(id==='rpm'?'0':id==='coolant'?(isMph?'−40':'−40'):String(min),23,66);c.fillText(id==='rpm'?'8k':id==='coolant'?(isMph?'284':'140'):String(max),127,66);
+      if(value!==null){
+        const a=rad(start+(end-start)*pct);c.save();c.translate(x,y);c.rotate(a);c.shadowColor=last;c.shadowBlur=5;let needle=c.createLinearGradient(0,0,37,0);needle.addColorStop(0,'#e3b46b');needle.addColorStop(.28,last);needle.addColorStop(1,'#fff');c.fillStyle=needle;c.beginPath();c.moveTo(-5,-3.5);c.lineTo(39,0);c.lineTo(-5,3.5);c.closePath();c.fill();c.restore();
+      }
+      const hub=c.createRadialGradient(x-1,y-2,0,x,y,6);hub.addColorStop(0,'#fff4bc');hub.addColorStop(.45,'#bc8437');hub.addColorStop(1,'#42270b');c.fillStyle=hub;c.beginPath();c.arc(x,y,5.5,0,Math.PI*2);c.fill();
+    }
+    function paintInstrumentFaces(){const mph=state.unit==='mph';const c=canvasContext(mainFace,300,300);if(c)drawMain(c,mph);for(const canvas of miniFaces){const ctx=canvasContext(canvas,150,74);if(ctx)drawMini(ctx,canvas.dataset.dial,mph);}}
+
     function positionWidgets(){
       const landscape=window.matchMedia('(orientation:landscape) and (max-height:540px)').matches;
       const gauge=landscape?Math.min(window.innerWidth*.44,window.innerHeight*.70,dashboard.clientWidth):Math.min(window.innerWidth*.86,window.innerHeight*.53,420,dashboard.clientWidth);
@@ -1153,7 +1265,7 @@
         }
         const choice=palette.querySelector('[data-gauge="'+id+'"]');if(choice)choice.setAttribute('aria-pressed',String(item.visible));
       }
-      positionWidgets();
+      positionWidgets();queueInstrumentPaint();
     }
     let drag=null,suppressClickUntil=0;
     const saveQuick=document.getElementById('saveLayoutQuick');
@@ -1274,7 +1386,7 @@
     document.getElementById('palettePrev').onclick=()=>palette.scrollBy({left:-240,behavior:'smooth'});
     document.getElementById('paletteNext').onclick=()=>palette.scrollBy({left:240,behavior:'smooth'});
     document.getElementById('resetLayout').onclick=()=>{Object.assign(layout,defaultLayout());applyLayout();persistLayout(true);};
-    window.addEventListener('resize',positionWidgets);
+    window.addEventListener('resize',()=>{positionWidgets();queueInstrumentPaint();});
     if('ResizeObserver' in window)new ResizeObserver(positionWidgets).observe(dashboard);
     applyColors();applyLayout();
     const splash=document.getElementById('startupSplash');
@@ -1284,3 +1396,4 @@
   </script>
 </body>
 </html>
+

@@ -83,8 +83,8 @@ public class MainActivity extends Activity {
         if(!ble){Collections.sort(devices,(x,y)->Integer.compare(isA30M(x)?0:1,isA30M(y)?0:1));showDevices(devices,false,token);return;}
         scanner=a.getBluetoothLeScanner();if(scanner==null){status("BLE scanning unavailable");return;}
         scan=new ScanCallback(){@Override public void onScanResult(int t,ScanResult r){ui.post(()->{if(token==generation&&scan!=null){BluetoothDevice d=r.getDevice();advertised.add(d.getAddress());if(!devices.contains(d))devices.add(d);}});}@Override public void onScanFailed(int e){if(token==generation){stopScan();status("BLE scan failed: "+e);}}};
-        scanner.startScan(scan);js("setStatus('Scanning BLE…','connecting')");
-        ui.postDelayed(()->{if(token==generation&&scan!=null){stopScan();Collections.sort(devices,(x,y)->Integer.compare(isA30M(x)?0:advertised.contains(x.getAddress())?1:2,isA30M(y)?0:advertised.contains(y.getAddress())?1:2));showDevices(devices,true,token);}},4500);
+        scanner.startScan(null,new ScanSettings.Builder().setScanMode(ScanSettings.SCAN_MODE_LOW_LATENCY).build(),scan);js("setStatus('Scanning BLE…','connecting')");
+        ui.postDelayed(()->{if(token==generation&&scan!=null){stopScan();for(Iterator<BluetoothDevice> it=devices.iterator();it.hasNext();){BluetoothDevice d=it.next();if(!advertised.contains(d.getAddress())&&!isA30M(d)&&d.getType()!=BluetoothDevice.DEVICE_TYPE_LE&&d.getType()!=BluetoothDevice.DEVICE_TYPE_DUAL)it.remove();}Collections.sort(devices,(x,y)->Integer.compare(isA30M(x)?0:advertised.contains(x.getAddress())?1:2,isA30M(y)?0:advertised.contains(y.getAddress())?1:2));diagnostic("BLE scan: "+advertised.size()+" advertising devices; "+devices.size()+" candidates");showDevices(devices,true,token);}},4500);
         }catch(Exception e){status(e.toString());}
     }
     private void showDevices(ArrayList<BluetoothDevice> devices, boolean ble, int token) {
@@ -175,10 +175,11 @@ public class MainActivity extends Activity {
             final BluetoothGattCallback callback=new BluetoothGattCallback() {
                 private BluetoothGattCharacteristic notifier;
                 private boolean ready;
+                private int diagnosticPackets;
                 @Override public void onConnectionStateChange(BluetoothGatt g,int st,int ns) {
                     if(token!=generation||gatt!=g)return;
                     if(st==BluetoothGatt.GATT_SUCCESS&&ns==BluetoothProfile.STATE_CONNECTED) {
-                        if(a30m)diagnostic("A30M BLE connected; discovering GATT services");
+                        diagnostic(name+" BLE connected; discovering GATT services");
                         if(!g.discoverServices())status("BLE service discovery could not start");
                     } else if(st==133&&!ready&&attempt==0){
                         ui.post(()->{
@@ -239,15 +240,17 @@ public class MainActivity extends Activity {
                 @Override public void onDescriptorWrite(BluetoothGatt g,BluetoothGattDescriptor d,int st) {
                     if(token!=generation||gatt!=g||notifier==null||!cccd.equals(d.getUuid())||!notifier.equals(d.getCharacteristic())||ready)return;
                     if(st==BluetoothGatt.GATT_SUCCESS){
-                        ready=true;bleReady=true;js("nativeReady('ble',"+JSONObject.quote(name)+")");
+                        ready=true;bleReady=true;diagnostic("BLE notifications enabled; checking serial protocol");js("nativeReady('ble',"+JSONObject.quote(name)+")");
                     } else status("BLE notifications failed: "+st);
                 }
                 @Override public void onCharacteristicWrite(BluetoothGatt g,BluetoothGattCharacteristic c,int st) {
-                    if(token==generation&&gatt==g&&st!=BluetoothGatt.GATT_SUCCESS)status("BLE write error: "+st);
+                    if(token==generation&&gatt==g){if(st!=BluetoothGatt.GATT_SUCCESS)status("BLE write error: "+st);else if(a30m&&diagnosticPackets==0)diagnostic("A30M BLE accepted characteristic write (not proof of OBD response)");}
                 }
                 private void receive(BluetoothGattCharacteristic c, byte[] data) {
-                    if(token==generation&&ready&&notifier!=null&&notifier.equals(c)&&data!=null)
+                    if(token==generation&&ready&&notifier!=null&&notifier.equals(c)&&data!=null){
+                        if(a30m&&diagnosticPackets++<4)diagnostic("A30M received "+data.length+" BLE bytes");
                         js("nativeData("+JSONObject.quote(new String(data,StandardCharsets.US_ASCII))+")");
+                    }
                 }
                 @Override public void onCharacteristicChanged(BluetoothGatt g,BluetoothGattCharacteristic c) {
                     if(gatt==g)receive(c,c.getValue());
@@ -274,3 +277,4 @@ public class MainActivity extends Activity {
     }
     @Override protected void onDestroy(){stop();if(web!=null){web.removeJavascriptInterface("GoDSpeeDNative");web.destroy();web=null;}super.onDestroy();}
 }
+
