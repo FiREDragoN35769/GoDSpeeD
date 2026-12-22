@@ -1,0 +1,123 @@
++        for(int i=0;i<n;i++){if(i>0)sb.append(' ');sb.append(String.format("%02X",data[i]&0xff));}
++        if(data.length>limit)sb.append(" ...");
++        return sb.toString();
++    }
++    private boolean testCanWrite(BluetoothGattCharacteristic c){return c!=null&&(c.getProperties()&(BluetoothGattCharacteristic.PROPERTY_WRITE|BluetoothGattCharacteristic.PROPERTY_WRITE_NO_RESPONSE))!=0;}
++    private boolean testCanNotify(BluetoothGattCharacteristic c){return c!=null&&(c.getProperties()&(BluetoothGattCharacteristic.PROPERTY_NOTIFY|BluetoothGattCharacteristic.PROPERTY_INDICATE))!=0&&c.getDescriptor(cccd)!=null;}
++    private void clearDiscoverReceiver(){if(discoverReceiver!=null){try{unregisterReceiver(discoverReceiver);}catch(IllegalArgumentException ignored){}discoverReceiver=null;}}
++    private void promptTestMode(){
++        if(web==null)return;
++        new AlertDialog.Builder(this).setTitle("A30M test connection")
++            .setItems(new String[]{"Classic Bluetooth (SPP)","Bluetooth LE (GATT)"},(dlg,i)->{
++                final boolean ble=i==1;
++                perms(btPerms(ble),()->choose(ble,true));
++            })
++            .setNegativeButton("Cancel",(dlg,i)->js("nativeTestCancelled()"))
++            .setOnCancelListener(dlg->js("nativeTestCancelled()"))
++            .show();
++    }
++    private void classicScan(final BluetoothAdapter a,final ArrayList<BluetoothDevice> devices,final int token){
++        clearDiscoverReceiver();
++        testLog("Scanning Classic Bluetooth for 8 s...");
++        js("setStatus('Scanning Classic Bluetooth...','connecting')");
++        discoverReceiver=new BroadcastReceiver(){
++            @Override public void onReceive(Context context,Intent intent){
++                if(intent==null||intent.getAction()==null)return;
++                if(BluetoothDevice.ACTION_FOUND.equals(intent.getAction())){
++                    BluetoothDevice d=Build.VERSION.SDK_INT>=33?intent.getParcelableExtra(BluetoothDevice.EXTRA_DEVICE,BluetoothDevice.class):intent.getParcelableExtra(BluetoothDevice.EXTRA_DEVICE);
++                    if(d==null)return;
++                    ui.post(()->{
++                        if(token!=generation||discoverReceiver==null)return;
++                        String n=d.getName();
++                        if(n==null||n.isEmpty())return;
++                        for(BluetoothDevice x:devices)if(x.getAddress().equals(d.getAddress()))return;
++                        devices.add(d);
++                    });
++                } else if(BluetoothAdapter.ACTION_DISCOVERY_FINISHED.equals(intent.getAction())){
++                    ui.post(()->finishClassicScan(devices,token));
++                }
++            }
++        };
++        try{
++            IntentFilter filter=new IntentFilter();
++            filter.addAction(BluetoothDevice.ACTION_FOUND);
++            filter.addAction(BluetoothAdapter.ACTION_DISCOVERY_FINISHED);
++            if(Build.VERSION.SDK_INT>=33)registerReceiver(discoverReceiver,filter,Context.RECEIVER_EXPORTED);
++            else registerReceiver(discoverReceiver,filter);
++            if(!a.startDiscovery()){finishClassicScan(devices,token);return;}
++            ui.postDelayed(()->finishClassicScan(devices,token),9000);
++        }catch(Exception e){testLog("Classic scan error: "+e);finishClassicScan(devices,token);}
++    }
++    private void finishClassicScan(ArrayList<BluetoothDevice> devices,int token){
++        if(token!=generation||discoverReceiver==null)return;
++        clearDiscoverReceiver();
++        BluetoothAdapter a=adapter();
++        if(a!=null&&a.isDiscovering())try{a.cancelDiscovery();}catch(Exception ignored){}
++        Collections.sort(devices,(x,y)->Integer.compare(isA30M(x)?0:x.getBondState()==BluetoothDevice.BOND_BONDED?1:2,isA30M(y)?0:y.getBondState()==BluetoothDevice.BOND_BONDED?1:2));
++        testLog("Classic scan done; "+devices.size()+" devices in list");
++        showDevices(devices,false,token);
++    }
++    private void runClassicTest(BluetoothSocket s,BluetoothDevice d,int token){
++        try{
++            InputStream in=s.getInputStream();OutputStream out=s.getOutputStream();
++            testLog("Classic Bluetooth (SPP) connected to "+deviceName(d)+" "+d.getAddress());
++            testLog("Device type "+typeLabel(d)+", bond "+bondLabel(d));
++            BluetoothClass bc=d.getBluetoothClass();
++            if(bc!=null)testLog("Bluetooth device class "+Integer.toHexString(bc.getDeviceClass()));
++            testClassicExchange(in,out,"ATI",token);
++            if(token!=generation)return;
++            testClassicExchange(in,out,"ATZ",token);
++            if(token!=generation)return;
++            testLog("Classic test complete. Tap Copy adapter log.");
++            js("setStatus('A30M test done - Copy adapter log','')");
++        }catch(Exception e){if(token==generation)testLog("Classic test error: "+e);}
++    }
++    private void testClassicExchange(InputStream in,OutputStream out,String cmd,int token){
++        try{
++            byte[] junk=new byte[256];
++            while(in.available()>0)in.read(junk);
++            if(token!=generation)return;
++            testLog("TX "+cmd+"\\r");
++            out.write((cmd+"\r").getBytes(StandardCharsets.US_ASCII));out.flush();
++            long start=System.currentTimeMillis(),last=0;boolean prompt=false;
++            ByteArrayOutputStream buf=new ByteArrayOutputStream();
++            while(System.currentTimeMillis()-start<6000&&token==generation){
++                int avail=in.available();
++                if(avail>0){
++                    byte[] tmp=new byte[Math.min(avail,1024)];
++                    int n=in.read(tmp);
++                    if(n<=0)break;
++                    buf.write(tmp,0,n);last=System.currentTimeMillis();
++                    for(int i=0;i<n;i++)if(tmp[i]=='>'){prompt=true;break;}
++                    if(prompt)break;
++                }else{
++                    if(buf.size()>0&&last>0&&System.currentTimeMillis()-last>=800)break;
++                    try{Thread.sleep(50);}catch(InterruptedException e){break;}
++                }
++            }
++            byte[] reply=buf.toByteArray();
++            if(reply.length==0)testLog(cmd+" reply: no data within 6 s");
++            else{
++                testLog(cmd+" reply text: "+escapeAscii(reply,500));
++                testLog(cmd+" reply hex: "+toHex(reply,500));
++            }
++        }catch(Exception e){if(token==generation)testLog(cmd+" failed: "+e);}
++    }
++    private void runBleTestDiscovery(BluetoothGatt g,int token){
++        if(token!=generation)return;
++        testLog("GATT services: "+g.getServices().size());
++        for(BluetoothGattService svc:g.getServices()){
++            testLog("Service "+svc.getUuid());
++            for(BluetoothGattCharacteristic c:svc.getCharacteristics()){
++                testLog("  Characteristic "+c.getUuid()+" props="+propNames(c.getProperties()));
++                for(BluetoothGattDescriptor ds:c.getDescriptors())testLog("    Descriptor "+ds.getUuid());
++            }
++        }
++        testNotifiers.clear();
++        BluetoothGattCharacteristic uartWriter=null,fallbackWriter=null;
++        for(BluetoothGattService svc:g.getServices()){
++            for(BluetoothGattCharacteristic c:svc.getCharacteristics()){
++                if(testCanWrite(c)){
++                    if(UART_SERVICES.contains(svc.getUuid())){if(uartWriter==null)uartWriter=c;}
++                    else if(fallbackWriter==null)fallbackWriter=c;
++                }
