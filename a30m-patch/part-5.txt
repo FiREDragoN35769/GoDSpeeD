@@ -1,8 +1,0 @@
-     private void gps(){stop();try{lm=(LocationManager)getSystemService(LOCATION_SERVICE);listener=new LocationListener(){@Override public void onLocationChanged(Location l){js("nativeGps("+(l.hasSpeed()?l.getSpeed()*3.6:0)+")");}@Override public void onProviderDisabled(String p){status("GPS disabled");}@Override public void onProviderEnabled(String p){}@Override public void onStatusChanged(String p,int s,Bundle b){}};lm.requestLocationUpdates(LocationManager.GPS_PROVIDER,500,0,listener);js("setStatus('Acquiring GPS…','connecting')");}catch(Exception e){status(e.toString());}}
-     private class Bridge {
--        @JavascriptInterface public void connect(String type){ui.post(()->{if(type.equals("gps"))perms(new String[]{Manifest.permission.ACCESS_FINE_LOCATION,Manifest.permission.ACCESS_COARSE_LOCATION},()->gps());else perms(btPerms(type.equals("ble")),()->choose(type.equals("ble")));});}
-+        @JavascriptInterface public void connect(String type){ui.post(()->{if(type.equals("gps"))perms(new String[]{Manifest.permission.ACCESS_FINE_LOCATION,Manifest.permission.ACCESS_COARSE_LOCATION},()->gps());else perms(btPerms(type.equals("ble")),()->choose(type.equals("ble"),false));});}
-+        @JavascriptInterface public void testA30M(){ui.post(()->promptTestMode());}
-         @JavascriptInterface public void copyDiagnostics(String report){ui.post(()->{
-             ClipboardManager clipboard=(ClipboardManager)getSystemService(CLIPBOARD_SERVICE);
-             if(clipboard!=null){clipboard.setPrimaryClip(ClipData.newPlainText("GoDSpeeD adapter log",report));Toast.makeText(MainActivity.this,"Adapter log copied",Toast.LENGTH_SHORT).show();}

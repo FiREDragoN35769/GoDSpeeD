@@ -447,6 +447,7 @@
     <div class="controls" id="appMenu" hidden>
       <button id="btnBle" class="primary">Bluetooth LE</button>
       <button id="btnUsb">Paired Bluetooth</button>
+      <button id="btnA30m">A30M Test</button>
       <select hidden id="baudSelect" title="USB Serial Baud Rate">
         <option value="38400" selected>38400 baud</option>
         <option value="115200">115200 baud</option>
@@ -611,6 +612,7 @@
       logBox: document.getElementById('logBox'),
       btnBle: document.getElementById('btnBle'),
       btnUsb: document.getElementById('btnUsb'),
+      btnA30m: document.getElementById('btnA30m'),
       btnGps: document.getElementById('btnGps'),
       btnDemo: document.getElementById('btnDemo'),
       btnUnit: document.getElementById('btnUnit'),
@@ -629,7 +631,7 @@
       line.textContent = `[${time}] ${msg}`;
       el.logBox.appendChild(line);
       el.logBox.scrollTop = el.logBox.scrollHeight;
-      if (el.logBox.children.length > 120) el.logBox.firstChild.remove();
+      if (el.logBox.children.length > 400) el.logBox.firstChild.remove();
     }
 
     function setStatus(text, type = '') {
@@ -843,7 +845,7 @@
       state.simAuto = false;
       el.btnSimAuto.classList.remove('active');
       el.simBar.classList.remove('visible');
-      [el.btnBle, el.btnUsb, el.btnGps, el.btnDemo].forEach(b => b.classList.remove('active'));
+      [el.btnBle, el.btnUsb, el.btnA30m, el.btnGps, el.btnDemo].forEach(b => b.classList.remove('active'));
 
       if (gpsWatchId !== null) {
         navigator.geolocation.clearWatch(gpsWatchId);
@@ -1062,6 +1064,28 @@
 
     // ==========================================
 
+    // A30M Test mode: native code pairs over Classic Bluetooth or BLE, lists GATT
+    // services and characteristics, sends ATI and ATZ, and logs raw replies.
+    async function startA30MTest() {
+      await stopAll();
+      if (typeof GoDSpeeDNative === 'undefined' || typeof GoDSpeeDNative.testA30M !== 'function') {
+        alert('A30M Test works only in the GoDSpeeD Android app.');
+        return;
+      }
+      state.mode = 'a30m';
+      state.running = false;
+      el.btnA30m.classList.add('active');
+      el.logBox.classList.add('visible');
+      el.btnLog.classList.add('active');
+      setStatus('A30M test: choose connection', 'connecting');
+      log('A30M TEST started. Choose Classic Bluetooth or Bluetooth LE. The test sends ATI and ATZ and logs raw replies.');
+      render();
+      GoDSpeeDNative.testA30M();
+    }
+    async function nativeTestCancelled() {
+      if (state.mode === 'a30m') { await stopAll(); setStatus('A30M test cancelled', ''); }
+    }
+
     async function startNative(type) {
       await stopAll(); state.mode=type; state.lastTickMs=performance.now();
       (type==='ble'?el.btnBle:type==='paired'?el.btnUsb:el.btnGps).classList.add('active');
@@ -1101,6 +1125,7 @@
     // ==========================================
     el.btnBle.onclick = () => (state.mode === 'ble' ? stopAll() : startNative('ble'));
     el.btnUsb.onclick = () => (state.mode === 'paired' ? stopAll() : startNative('paired'));
+    el.btnA30m.onclick = () => (state.mode === 'a30m' ? stopAll() : startA30MTest());
     el.btnGps.onclick = () => (state.mode === 'gps' ? stopAll() : startNative('gps'));
     el.btnDemo.onclick = () => (state.mode === 'demo' ? stopAll() : startDemo());
 
